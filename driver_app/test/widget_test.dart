@@ -24,7 +24,7 @@ void main() {
     expect(find.text(AppStrings.registerButton), findsOneWidget);
   });
 
-  testWidgets('등록된 상태면 메인 화면에서 설정 화면으로 이동한다', (WidgetTester tester) async {
+  testWidgets('a registered driver can see tracking status from settings', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({
       'admin_url': 'busadmin.gimhae.go.kr',
       'device_id': 'gimhae-13-a8f3c2',
@@ -41,5 +41,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.languageLabel), findsOneWidget);
+
+    await tester.tap(find.text(AppStrings.statusViewLabel));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.trackingStatusLabel), findsOneWidget);
+    expect(find.text(AppStrings.keepTrackingStatusLabel), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^(마지막 전송|Last sent)$')), findsNothing);
   });
 }
