@@ -15,8 +15,8 @@ class Admin::NavigationTest < ActionDispatch::IntegrationTest
       get path
 
       assert_response :success
-      assert_select "aside nav a[aria-current=location]", count: 1 do
-        assert_select "[href=?]", path
+      assert_select "aside nav a[aria-current]", count: 1 do
+        assert_select "[href=?][aria-current=page]", path
       end
     end
   end
@@ -28,8 +28,8 @@ class Admin::NavigationTest < ActionDispatch::IntegrationTest
       get path
 
       assert_response :success
-      assert_select "aside nav a[aria-current=location]", count: 1 do
-        assert_select "[href=?]", admin_stops_path
+      assert_select "aside nav a[aria-current]", count: 1 do
+        assert_select "[href=?][aria-current=true]", admin_stops_path
       end
     end
   end
