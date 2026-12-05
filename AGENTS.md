@@ -97,7 +97,7 @@ Rails와 Traccar를 한 서버에 Kamal(`config/deploy.yml`)로 배포한다. Tr
 2. **이벤트 수신은 항상 200-ack** — 인증 실패(`401`)만 예외. 알 수 없는 단말·지오펜스·운행 없음 등은 `status: ignored` + `reason`으로 200 응답한다. 4xx를 주면 Traccar 포워딩 재시도가 폭주한다(`StopVisitRecorder`).
 3. **Route/Stop/Bus 등록은 Traccar 호출과 한 트랜잭션** — Traccar 실패 시 Rails 변경도 취소(`*Registration`, `TraccarRegistration`). 단 **외부 HTTP는 롤백되지 않아** Traccar에만 남는 orphan이 생길 수 있다. 복구는 admin의 `sync_group`/`sync_geofence`/`sync_device`. 운전자의 운행 시작·종료(`Trip*`)는 Traccar를 부르지 않는다. 상세는 `docs/traccar-integration.md`.
 4. **운행 중에는 차량의 노선을 바꿀 수 없다**(`Bus#route_unchanged_during_trip`). 노선·정류장·차량에는 `restrict_with_error` 삭제 제약이 있다(배정된 차량이 있는 노선, 방문 기록이 있는 정류장, 운행 기록이 있는 차량은 지울 수 없다).
-5. **PIN은 1회용이고 `buses.pin`은 전역 unique** — register API가 PIN만으로 버스를 특정한다. 성공 시 조건부 UPDATE(`pin_registered_at`)로 원자적 소모, IP당 5회 실패 시 15분 잠금(`Rails.cache`). 기기 교체는 admin "PIN 재발급"(`Bus#regenerate_pin!`). PIN은 자동 발급 6자리(검증은 4~6자리 허용), `traccar_unique_id`는 hex 12자.
+5. **PIN은 1회용이고 `buses.pin`은 전역 unique** — register API가 PIN만으로 버스를 특정한다. 성공 시 조건부 UPDATE(`pin_registered_at`)로 원자적 소모, IP별 첫 실패 후 15분 안에 5번 틀리면 남은 시간 동안 등록 제한(`Rails.cache`). 기기 교체는 admin "PIN 재발급"(`Bus#regenerate_pin!`). PIN은 자동 발급 6자리(검증은 4~6자리 허용), `traccar_unique_id`는 hex 12자.
 6. **`deviceId`가 사실상 비밀번호** — 운행 시작·종료 API는 이것만으로 인증한다. 첫 배포는 이 값이 평문 5055로 오가므로 HTTPS 전환이 필수다. 기기별 토큰은 후속 과제(`docs/future-improvements.md` 2번).
 7. **운전자가 종료를 누르지 않으면 Trip이 계속 열린다** — 자동 종료 기준은 미정(`docs/policy-draft.md`).
 8. **첫 가입자가 자동 operator** — `User#assign_operator_if_first_user`가 `User.count.zero?`로 판정하므로 동시 가입 race가 있고 DB 제약이 없다. 가입 폼은 role을 받지 않는다.

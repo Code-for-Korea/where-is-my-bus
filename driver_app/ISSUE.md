@@ -79,7 +79,7 @@ SDK `Config`엔 "포그라운드일 때만 전송"에 대응하는 옵션이 없
 ### `POST /integrations/traccar/register` — 계약
 - 요청: `{ pin }` (adminUrl은 요청 대상 서버 자체이므로 body에 없음)
 - 성공(200): `{ traccarServerUrl, deviceId, busNumber, licensePlate, route }` — `deviceId` = 해당 버스의 `traccar_unique_id`, `route` = **관리자가 이 차량에 배정한 노선**(`{ id, name, stops }`, 배정 전이면 `null`). 앱은 `busNumber`와 노선 이름을 저장해 메인 화면에 보여준다.
-- 실패: `401`(PIN 불일치) / `409`(PIN 1회용 — 이미 다른 기기가 같은 PIN으로 등록 완료, 유출 대응) / `429`(IP당 5회 실패 시 15분 잠금, `Rails.cache` 기반 — 신규 gem 미도입)
+- 실패: `401`(PIN 불일치) / `409`(PIN 1회용 — 이미 다른 기기가 같은 PIN으로 등록 완료, 유출 대응) / `429`(IP별 첫 실패 후 15분 안에 5번 틀리면 남은 시간 동안 등록 제한, `Rails.cache` 기반 — 신규 gem 미도입)
 - PIN은 최초 등록 성공 시 `bus.pin_registered_at`을 찍어 소모 처리(원자적 조건부 UPDATE로 동시 요청 경쟁 상태 방지). 기기분실/교체 등 정상 재등록은 어드민 "PIN 재발급"(`Bus#regenerate_pin!`)이 `pin_registered_at`도 함께 초기화해서 새 PIN으로 다시 등록 가능하게 한다.
 - driver_app: `ApiClient.register()`(`lib/api_client.dart`)가 타임아웃/네트워크 오류/401/409/429를 각각 사람이 읽을 메시지로 변환해 `ApiException`으로 던짐 → 온보딩 화면이 SnackBar로 노출.
 
