@@ -1,0 +1,15 @@
+<%= turbo_frame_tag dom_id(@trip, :position_receipt) do %>
+  <% case @receipt&.status
+     when :received %>
+    <% received_at = @receipt.received_at.in_time_zone %>
+    <time datetime="<%= received_at.iso8601 %>"><%= received_at.strftime("%m-%d %H:%M:%S") %></time>
+  <% when :none %>
+    수신 기록 없음
+  <% when :unlinked %>
+    Traccar 미연동
+  <% when :unavailable %>
+    조회할 수 없음
+  <% else %>
+    운행 종료
+  <% end %>
+<% end %>

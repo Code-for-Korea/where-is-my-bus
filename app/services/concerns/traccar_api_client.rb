@@ -49,7 +49,7 @@ module TraccarApiClient
       }
     end
 
-    def request(method, path, body = nil)
+    def request(method, path, body = nil, **http_options)
       creds = connection_settings
 
       raise CredentialsMissing, "Traccar API credentials가 설정되지 않았습니다" if creds[:base_url].blank?
@@ -67,7 +67,7 @@ module TraccarApiClient
         req.body = body.to_json
       end
 
-      res = Net::HTTP.start(uri.hostname, uri.port) { |http| http.request(req) }
+      res = Net::HTTP.start(uri.hostname, uri.port, **http_options) { |http| http.request(req) }
       raise "Traccar API #{method} #{path} → #{res.code}" unless res.is_a?(Net::HTTPSuccess)
       res
     end
