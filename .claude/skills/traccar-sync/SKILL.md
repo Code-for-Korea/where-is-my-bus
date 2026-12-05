@@ -55,6 +55,7 @@ Route/Stop/RouteStop/Bus의 생성·수정·삭제는 **Rails 변경과 Traccar 
 
 - 이벤트 처리는 `StopVisitRecorder`: `geofenceEnter`/`geofenceExit`만 처리하고, 단말 → Bus·geofence → Stop·`bus.active_trip` 조회 후 방문을 기록한다. 기록하지 않는 사유는 모두 `ignored` + `reason`(`unsupported_type`, `invalid_payload`, `unknown_device`, `unknown_geofence`, `no_active_trip`, `before_trip_start`, `stop_not_on_route`, `duplicate`, `already_inside`, `no_open_visit`). 새 사유를 추가해도 상태 코드는 200이다. 이벤트 중복은 `entered_event_id`/`exited_event_id` 유니크 인덱스(`"{id}@{eventTime}"` 키)가 막는다.
 - `TripFinisher`는 종료 때 열린 방문 기록을 종료 시각으로 닫는다(마지막 정류장 이탈 이벤트가 종료보다 늦게 오면 무시되기 때문).
+- 관리자 차량 상세의 종료 요청은 화면에 표시된 `trip_id`를 `TripFinisher`에 전달해 해당 운행만 닫는다.
 - ⚠️ `deviceId`(= `traccar_unique_id`)만으로 운행 시작·종료를 인증한다. 기기별 토큰은 후속 과제(`docs/future-improvements.md` 2번).
 - 설정 우선순위: `ENV["TRACCAR_INGEST_TOKEN"]` → `credentials[:traccar][:ingest_token]` → **`Rails.env.local?`일 때만** 개발 기본값(`dev-traccar-token`). 운영 미설정이면 fail-closed. `traccarServerUrl`은 `ENV["TRACCAR_SERVER_URL"]` → credentials → 로컬 `http://localhost:5055`.
 - 실측 동작(위치 시각이 과거면 이벤트가 안 만들어짐, permission 중복 POST 허용, 서비스 토큰 계정은 목록 API가 비어 있음 등)은 `docs/traccar-integration.md` "알아둘 동작".
@@ -105,5 +106,5 @@ bin/rails test                   # 전체 (262건 기준)
 
 ## 열린 질문
 
-- 운전자가 종료를 누르지 않으면 Trip이 계속 열린다 — 자동 종료 기준 미정(`docs/policy-draft.md`, `docs/future-improvements.md` 3번).
+- 열린 Trip은 운전자 앱이나 관리자 차량 상세에서 종료한다. 자동 종료 기준은 미정이다(`docs/policy-draft.md`, `docs/future-improvements.md` 3번).
 - 운행 시작이 정류장 안에서 이뤄지면 진입 이벤트가 없어 첫 이탈이 `no_open_visit`로 무시될 수 있다(`docs/future-improvements.md` 20번).

@@ -42,6 +42,82 @@ class Admin::BusesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".text-amber-600", text: /배정된 노선이 없습니다/
   end
 
+  test "show offers to finish only the trip displayed on a running bus" do
+    running_bus = buses(:one)
+    get admin_bus_path(running_bus)
+
+    assert_select "form[action='#{finish_trip_admin_bus_path(running_bus)}'][method='post'][data-turbo-confirm]" do
+      assert_select "input[name='trip_id'][value='#{trips(:active_one).id}']"
+      assert_select "button", text: "운행 종료"
+    end
+
+    idle_bus = buses(:two)
+    get admin_bus_path(idle_bus)
+
+    assert_select "form[action='#{finish_trip_admin_bus_path(idle_bus)}']", count: 0
+  end
+
+  test "an operator can finish the displayed trip and close its open visits" do
+    bus = buses(:one)
+    trip = trips(:active_one)
+
+    post finish_trip_admin_bus_path(bus), params: { trip_id: trip.id }
+
+    assert_response :see_other
+    assert_redirected_to admin_bus_path(bus)
+    assert_equal "운행을 종료했습니다.", flash[:notice]
+    assert_not trip.reload.active?
+    assert_equal trip.ended_at, stop_visits(:at_market).reload.exited_at
+    assert_not_requested :any, %r{traccar.test}
+  end
+
+  test "a repeated finish request leaves the original end time intact" do
+    bus = buses(:one)
+    trip = trips(:active_one)
+    post finish_trip_admin_bus_path(bus), params: { trip_id: trip.id }
+    ended_at = trip.reload.ended_at
+
+    travel 1.minute do
+      post finish_trip_admin_bus_path(bus), params: { trip_id: trip.id }
+    end
+
+    assert_response :see_other
+    assert_redirected_to admin_bus_path(bus)
+    assert_match(/이미 종료/, flash[:alert])
+    assert_equal ended_at, trip.reload.ended_at
+  end
+
+  test "a stale finish request leaves the bus's next trip open" do
+    bus = buses(:one)
+    old_trip = trips(:active_one)
+    TripFinisher.call(bus)
+    next_trip = bus.trips.create!(route: bus.route, started_at: Time.current)
+
+    post finish_trip_admin_bus_path(bus), params: { trip_id: old_trip.id }
+
+    assert_response :see_other
+    assert_match(/이미 종료/, flash[:alert])
+    assert next_trip.reload.active?
+  end
+
+  test "a finish request must identify the displayed trip" do
+    post finish_trip_admin_bus_path(buses(:one))
+
+    assert_response :bad_request
+    assert trips(:active_one).reload.active?
+  end
+
+  test "a member cannot finish a trip" do
+    delete session_path
+    sign_in_as(User.create!(email_address: "member@example.com", password: "password123", role: :member))
+    trip = trips(:active_one)
+
+    post finish_trip_admin_bus_path(buses(:one)), params: { trip_id: trip.id }
+
+    assert_redirected_to root_path
+    assert trip.reload.active?
+  end
+
   test "the form offers every route to assign" do
     get new_admin_bus_path
 

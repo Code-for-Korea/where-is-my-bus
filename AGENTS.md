@@ -99,7 +99,7 @@ Rails와 Traccar를 한 서버에 Kamal(`config/deploy.yml`)로 배포한다. Tr
 4. **운행 중에는 차량의 노선을 바꿀 수 없다**(`Bus#route_unchanged_during_trip`). 노선·정류장·차량에는 `restrict_with_error` 삭제 제약이 있다(배정된 차량이 있는 노선, 방문 기록이 있는 정류장, 운행 기록이 있는 차량은 지울 수 없다).
 5. **PIN은 1회용이고 `buses.pin`은 전역 unique** — register API가 PIN만으로 버스를 특정한다. 성공 시 조건부 UPDATE(`pin_registered_at`)로 원자적 소모, IP당 5회 실패 시 15분 잠금(`Rails.cache`). 기기 교체는 admin "PIN 재발급"(`Bus#regenerate_pin!`). PIN은 자동 발급 6자리(검증은 4~6자리 허용), `traccar_unique_id`는 hex 12자.
 6. **`deviceId`가 사실상 비밀번호** — 운행 시작·종료 API는 이것만으로 인증한다. 첫 배포는 이 값이 평문 5055로 오가므로 HTTPS 전환이 필수다. 기기별 토큰은 후속 과제(`docs/future-improvements.md` 2번).
-7. **운전자가 종료를 누르지 않으면 Trip이 계속 열린다** — 자동 종료 기준은 미정(`docs/policy-draft.md`).
+7. **열린 Trip은 운전자 앱이나 관리자 차량 상세에서 종료한다** — 자동 종료 기준은 미정(`docs/policy-draft.md`).
 8. **첫 가입자가 자동 operator** — `User#assign_operator_if_first_user`가 `User.count.zero?`로 판정하므로 동시 가입 race가 있고 DB 제약이 없다. 가입 폼은 role을 받지 않는다.
 9. **이미지 변환 없음** — `image_processing` gem과 `libvips`는 쓰지 않아 제거했고(`config.active_storage.variant_processor = :disabled`), 첨부 파일과 Active Storage 테이블도 없다. 이미지 변환이나 첨부가 필요해지면 gem, Dockerfile의 `libvips`, 이 설정, 테이블을 함께 되돌려야 한다(`docs/deployment.md` "이미지 크기와 레지스트리 무료 한도").
 10. **지역(`Region`)** — 정류장은 지역(레벨 ≥ 2)이 필수지만 1단계 배포라 `stops.region_id`는 nullable이고 지역 없는 기존 정류장은 저장된다(NOT NULL은 후속 배포, `docs/deployment.md` "지역(Region) 도입 배포" 5번). 부모 레벨은 자식보다 낮아야 한다(`parent.level < child.level`). 한국 지역은 `bin/rails "regions:import[CSV 경로]"`로 적재하며 새 코드만 추가한다. 데이터 파일은 커밋하지 않고 CSV는 `script/regions/`로 만든다.

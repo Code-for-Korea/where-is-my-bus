@@ -1,6 +1,6 @@
 module Admin
   class BusesController < BaseController
-    before_action :set_bus, only: %i[show edit update destroy regenerate_pin sync_device]
+    before_action :set_bus, only: %i[show edit update destroy regenerate_pin sync_device finish_trip]
 
     def index
       @buses = Bus.ordered.includes(:route, :active_trip)
@@ -53,6 +53,15 @@ module Admin
         redirect_to admin_bus_path(@bus), notice: "Traccar 차량 동기화에 성공했습니다."
       else
         redirect_to admin_bus_path(@bus), alert: result.error
+      end
+    end
+
+    def finish_trip
+      result = TripFinisher.call(@bus, trip_id: params.expect(:trip_id))
+      if result.trip
+        redirect_to admin_bus_path(@bus), notice: "운행을 종료했습니다.", status: :see_other
+      else
+        redirect_to admin_bus_path(@bus), alert: "화면에 표시된 운행은 이미 종료되었거나 변경되었습니다.", status: :see_other
       end
     end
 
