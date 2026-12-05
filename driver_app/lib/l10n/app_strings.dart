@@ -117,7 +117,6 @@ class AppStrings {
   // ---- 4. 상태보기 ----
   static String get statusTitle => _t((ko: '상태보기', en: 'Status'));
   static String get trackingStatusLabel => _t((ko: '추적 상태', en: 'Tracking status'));
-  static String get lastSentLabel => _t((ko: '마지막 전송', en: 'Last sent'));
   static String get keepTrackingStatusLabel => _t((ko: '지속 추적', en: 'Keep tracking'));
   static String get onValue => _t((ko: '켜짐', en: 'On'));
   static String get offValue => _t((ko: '꺼짐', en: 'Off'));
@@ -125,6 +124,4 @@ class AppStrings {
   static String get logTrackingStarted => _t((ko: '추적 시작', en: 'Tracking started'));
   static String get logTrackingStopped => _t((ko: '추적 정지', en: 'Tracking stopped'));
   static String get noLogsYet => _t((ko: '아직 기록이 없습니다', en: 'No logs yet'));
-  static String lastSentSecondsAgo(int seconds) => _t((ko: '$seconds초 전', en: '${seconds}s ago'));
-  static String get lastSentNever => _t((ko: '—', en: '—'));
 }
