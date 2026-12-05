@@ -50,10 +50,13 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     stub_traccar_credentials(TraccarPositionReceipt)
     trip = trips(:active_one)
     stub_request(:get, "#{TRACCAR_API}/api/positions?deviceId=#{trip.bus.traccar_device_id}")
-      .to_return({ status: 200, body: "[]" }, { status: 500 })
+      .to_return({ status: 200, body: "[]" }, { status: 500 }, { status: 200, body: '{"error":"invalid response"}' })
 
     get admin_dashboard_position_path(trip)
     assert_select "turbo-frame", text: "수신 기록 없음"
+
+    get admin_dashboard_position_path(trip)
+    assert_select "turbo-frame", text: "조회할 수 없음"
 
     get admin_dashboard_position_path(trip)
     assert_select "turbo-frame", text: "조회할 수 없음"
