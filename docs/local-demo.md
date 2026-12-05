@@ -70,21 +70,20 @@ docker compose up -d --build          # 첫 실행은 이미지 빌드와 데모
 
 ## 도착 예상 시간 시연
 
-고성 데모를 처음 띄워 운행 기록이 없는 상태에서 시작한다. 이미 데모를 사용했다면 실행 중인 데모를 내린 뒤, 아직 쓰지 않은 Compose 프로젝트 이름으로 별도 볼륨을 만들어 띄운다.
+정류장 수와 도착 예상 시간을 차례로 보려면 운행 기록이 없는 고성 데모에서 시작한다. 실행 중인 기본 Compose 데모가 있으면 먼저 `docker compose down`으로 내린다. 다른 프로젝트 이름으로 띄웠다면 그 이름을 `docker compose -p <프로젝트 이름> down`에 지정한다. 이 명령은 기존 볼륨을 보존한다. `bin/dev`로 실행 중이라면 실행 터미널에서 Ctrl+C로 종료한다.
+
+아직 쓰지 않은 Compose 프로젝트 이름으로 띄우면 새 Rails·Traccar 볼륨을 사용한다. 아래 예시는 `wimb-eta-demo`를 사용한다. 이 이름의 볼륨이 이미 남아 있다면 이 절의 모든 명령에서 아직 쓰지 않은 이름으로 바꾼다.
 
 ```bash
-export COMPOSE_PROJECT_NAME=wimb-eta-demo
-docker compose up -d --build
+docker compose -p wimb-eta-demo up -d --build
 ```
 
-아래 명령은 같은 터미널에서 실행한다.
-
 1. 승객 화면에서 **고성고등학교**를 고른다. 이 정류장은 1번 노선만 서므로 도착 화면으로 바로 들어간다.
-2. `docker compose exec rails bin/rails "demo:drive[1번]"`을 실행한다. 버스가 고성터미널에 진입하면 **"3정거장 전에 있습니다"**가 보인다. 터미널에서 고성고등학교까지 각 구간에 완료된 운행 기록이 3건 이상 있어야 도착 예상 시간을 계산할 수 있다.
+2. `docker compose -p wimb-eta-demo exec rails bin/rails "demo:drive[1번]"`을 실행한다. 버스가 고성터미널에 진입하면 **"3정거장 전에 있습니다"**가 보인다. 터미널에서 고성고등학교까지 각 구간에 완료된 운행 기록이 3건 이상 있어야 도착 예상 시간을 계산할 수 있다.
 3. 첫 운행이 끝난 뒤 두 바퀴를 더 돌려 구간 기록을 쌓는다. 명령이 끝날 때까지 기다린다.
 
    ```bash
-   docker compose exec rails bin/rails "demo:drive[1번,1,6,2]"
+   docker compose -p wimb-eta-demo exec rails bin/rails "demo:drive[1번,1,6,2]"
    ```
 
    마지막 `2`는 반복 횟수다. 전송 간격 `1`초와 정차 시간 `6`초는 기본값이지만, 반복 횟수를 지정하려면 함께 적는다.
@@ -92,12 +91,20 @@ docker compose up -d --build
 4. Puma를 재시작해 개발 서버의 통계 캐시를 비운다. 표본이 쌓이기 전에 본 결과가 캐시에 남아 있으면 충분한 기록이 있어도 예상 시간이 바로 표시되지 않을 수 있다. 재시작해도 운행 기록은 남는다.
 
    ```bash
-   docker compose exec rails bin/rails restart
+   docker compose -p wimb-eta-demo exec rails bin/rails restart
    ```
 
-5. Rails가 다시 뜨면 고성고등학교 도착 화면을 열고 `docker compose exec rails bin/rails "demo:drive[1번]"`을 다시 실행한다. 버스가 고성터미널에 진입하면 **"약 N분 후 도착 예정입니다"**가 보인다. 도착까지 1분 미만으로 계산되면 **"곧 도착합니다"**로 바뀐다.
+5. Rails가 다시 뜨면 고성고등학교 도착 화면을 열고 `docker compose -p wimb-eta-demo exec rails bin/rails "demo:drive[1번]"`을 다시 실행한다. 버스가 고성터미널에 진입하면 **"약 N분 후 도착 예정입니다"**가 보인다. 도착까지 1분 미만으로 계산되면 **"곧 도착합니다"**로 바뀐다.
 
-호스트에서 `bin/dev`로 띄웠다면 각 명령에서 `docker compose exec rails`를 뺀다. 서버를 그대로 띄워 둘 경우 캐시가 만료된 뒤 새 기록을 반영한다. 계산 방식과 기준값은 설계 문서를 참고한다. [도착 예상 시간 구현 현황](design-realtime-eta.md#11-구현-현황-방식-a)
+시연이 끝나면 시연용 프로젝트를 내린다.
+
+```bash
+docker compose -p wimb-eta-demo down
+```
+
+시연용 프로젝트의 운행 기록과 Traccar 데이터까지 지우려면 `docker compose -p wimb-eta-demo down -v`를 실행한다. 시연할 때 다른 이름을 썼다면 정리 명령에도 같은 이름을 지정한다.
+
+`bin/dev`로 확인할 때는 1~5단계만 따르고, 각 명령을 `bin/rails`부터 실행한다. 호스트 개발 DB에 해당 구간의 표본이 이미 충분하면 첫 운행부터 도착 예상 시간이 보일 수 있다. 정류장 수 표시부터 재현하려면 위의 새 Compose 프로젝트를 사용한다. 서버를 그대로 띄워 둘 경우 캐시가 만료된 뒤 새 기록을 반영한다. 계산 방식과 기준값은 설계 문서를 참고한다. [도착 예상 시간 구현 현황](design-realtime-eta.md#11-구현-현황-방식-a)
 
 ## 데이터가 흐르는 길
 
