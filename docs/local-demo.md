@@ -102,7 +102,7 @@ docker compose -p wimb-eta-demo up -d --build
 docker compose -p wimb-eta-demo down
 ```
 
-시연용 프로젝트의 운행 기록과 Traccar 데이터까지 지우려면 `docker compose -p wimb-eta-demo down -v`를 실행한다. 시연할 때 다른 이름을 썼다면 정리 명령에도 같은 이름을 지정한다.
+시연용 프로젝트의 운행 기록과 Traccar 데이터까지 지우려면 `docker compose -p wimb-eta-demo down -v`를 실행한다. 시연할 때 다른 이름을 썼다면 정리 명령에도 같은 이름을 지정한다. 두 종료 명령 모두 빌드한 이미지는 남긴다. 이미지를 별도로 지우려면 [초기화](#초기화)를 참고한다.
 
 `bin/dev`로 확인할 때는 1~5단계만 따르고, 각 명령을 `bin/rails`부터 실행한다. 호스트 개발 DB에 해당 구간의 표본이 이미 충분하면 첫 운행부터 도착 예상 시간이 보일 수 있다. 정류장 수 표시부터 재현하려면 위의 새 Compose 프로젝트를 사용한다. 서버를 그대로 띄워 둘 경우 캐시가 만료된 뒤 새 기록을 반영한다. 계산 방식과 기준값은 설계 문서를 참고한다. [도착 예상 시간 구현 현황](design-realtime-eta.md#11-구현-현황-방식-a)
 
