@@ -24,7 +24,7 @@ void main() {
     expect(find.text(AppStrings.registerButton), findsOneWidget);
   });
 
-  testWidgets('a registered driver can see tracking status from settings', (WidgetTester tester) async {
+  testWidgets('등록된 상태면 설정의 상태보기에서 추적 상태를 확인한다', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({
       'admin_url': 'busadmin.gimhae.go.kr',
       'device_id': 'gimhae-13-a8f3c2',
