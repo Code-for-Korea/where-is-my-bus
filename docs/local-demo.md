@@ -103,7 +103,7 @@ Traccar만 따로 다루는 명령은 `bin/traccar [up|down|status|logs|reset]`�
 
 ### 로컬 검증 기록
 
-2026-12-05에 macOS(Apple Silicon), Colima 0.10.1의 Docker, Traccar 6.14.4에서 확인했다. Ruby 4.0.10과 Tailwind CLI 4.3.0을 사용했다.
+2026-12-05에 macOS(Apple Silicon), Colima 0.10.1의 Docker, Traccar 6.14.4에서 확인했다. Ruby 4.0.10을 사용했다.
 
 1. `bin/dev`로 Rails와 Traccar를 기동한 뒤 `bin/rails demo:seed`를 실행했다.
 2. `bin/rails "demo:drive[1번]"`을 실행해 운행(`trips`) 한 건이 열리고 닫혔으며, 네 정류장의 진입·이탈 이벤트가 방문 기록(`stop_visits`)에 반영됐다.
