@@ -332,7 +332,7 @@ bin/ci                # 로컬 정적 검사 (rubocop + gem/importmap audit + br
 bin/rubocop           # 스타일
 ```
 
-- GitHub Actions는 Rails 테스트와 정적 검사를 실행합니다. `driver_app/`만 변경한 경우에는 이 워크플로가 실행되지 않으므로 `flutter analyze`와 `flutter test`는 로컬에서 실행합니다.
+- GitHub Actions는 Rails 테스트와 정적 검사를 실행합니다. Flutter 잡은 없으므로 `driver_app/`을 바꾸면 로컬에서 `flutter analyze`와 `flutter test`를 실행합니다.
 - 관리자 영역은 `Admin::BaseController`에서 운영자 권한을 강제합니다.
 - AI 코딩 에이전트용 프로젝트 가이드는 [AGENTS.md](AGENTS.md)에 있습니다.
 
