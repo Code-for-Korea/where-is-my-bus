@@ -6,7 +6,7 @@ class TraccarPositionReceipt
   def self.call(device_id)
     return Receipt.new(status: :unlinked) unless device_id
 
-    response = request(:get, "/api/positions?deviceId=#{device_id}", open_timeout: 1, read_timeout: 1, max_retries: 0)
+    response = request(:get, "/api/positions?deviceId=#{device_id}", timeout: 1)
     positions = JSON.parse(response.body)
     return Receipt.new(status: :unavailable) unless positions.is_a?(Array)
     return Receipt.new(status: :none) if positions.empty?
