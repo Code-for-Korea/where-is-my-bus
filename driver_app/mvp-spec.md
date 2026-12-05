@@ -25,7 +25,7 @@
 
 ### 1. 온보딩(최초 실행 시 1회)
 - **MVP는 수동 입력 한 화면**: `adminUrl`, `pin` 텍스트 필드 두 개를 **같은 화면에서 함께** 입력받는다. PIN만 먼저 받고 서버주소를 나중에(설정에서) 받는 2단계 흐름은 쓰지 않는다 — PIN 검증 자체가 서버주소 없이는 불가능하기 때문.
-- "등록" 탭 → 앱이 그 `adminUrl`로 `POST /integrations/traccar/register`에 `pin` 전송 → 서버가 PIN으로 `Bus`를 조회해 `{ traccarServerUrl, deviceId, busNumber, licensePlate, route }` 응답. PIN은 **1회용**이라 한 번 등록에 성공하면 다시 쓸 수 없고(재발급은 관리자), 틀린 PIN을 5번 입력하면 같은 접속지에서 15분간 막힌다. 실패 시 같은 화면에서 에러 표시 후 재입력.
+- "등록" 탭 → 앱이 그 `adminUrl`로 `POST /integrations/traccar/register`에 `pin` 전송 → 서버가 PIN으로 `Bus`를 조회해 `{ traccarServerUrl, deviceId, busNumber, licensePlate, route }` 응답. PIN은 **1회용**이라 한 번 등록에 성공하면 다시 쓸 수 없고(재발급은 관리자), 같은 접속지에서 첫 실패 후 15분 안에 PIN을 5번 틀리면 남은 시간 동안 등록을 막는다. 실패 시 같은 화면에서 에러 표시 후 재입력.
 - 응답값(`traccarServerUrl`, `deviceId`, 차량 번호, 배정 노선 이름)을 로컬에 저장. `tracker.init(Config(...))` 호출은 여기서 하지 않고 메인화면의 최초 "운행 시작" 탭까지 미룸(아래 2번, [ISSUE.md](ISSUE.md#trackerinit-호출-시점--지연-초기화최초-운행-시작-탭-때) 참고).
 - **QR 스캔은 후순위**(admin의 QR 생성 화면이 먼저 있어야 함, [ISSUE.md](ISSUE.md#미구현-구현-필요) 참고) — 나오면 이 화면에 스캔 버튼만 추가, 스캔 결과로 같은 두 필드를 채워주는 방식.
 

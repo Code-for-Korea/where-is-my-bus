@@ -149,7 +149,7 @@
 
 ## 13. `register` 속도 제한 동작 미확인
 
-> **캐시 검증 완료 (2026-12-05)**: 개발과 같은 `memory_store` 및 운영과 같은 `solid_cache_store`를 각각 테스트한다. Solid Cache 테스트는 별도의 SQLite DB를 쓴다. 두 경우 모두 요청 IP별 잠금, 15분 만료, 등록 성공 후 실패 횟수 초기화를 `test/controllers/integrations/traccar_controller_test.rb`에서 검증한다.
+> **캐시 검증 완료 (2026-12-05)**: 개발과 같은 `memory_store` 및 운영과 같은 `solid_cache_store`를 각각 테스트한다. Solid Cache 테스트는 별도의 SQLite DB를 쓴다. 두 경우 모두 요청 IP별 잠금, 첫 실패부터 15분 뒤 해제, 등록 성공 후 실패 횟수 초기화를 `test/controllers/integrations/traccar_controller_test.rb`에서 검증한다.
 >
 > **남은 확인**: 운영 프록시를 경유할 때 Rails가 프록시 주소 대신 운전자 요청의 IP를 식별하는지 현장에서 확인한다.
 >

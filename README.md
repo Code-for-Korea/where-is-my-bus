@@ -174,7 +174,7 @@ sequenceDiagram
   participant RA as Rails
   DR->>AP: 서버 주소와 PIN 입력
   AP->>RA: POST /integrations/traccar/register (PIN)
-  Note over RA: PIN을 한 번 쓰고 소모, IP당 5회 실패 시 15분 잠금
+  Note over RA: PIN을 한 번 쓰고 소모, 접속지별 첫 실패 후 15분 안에 5번 틀리면 남은 시간 동안 등록 제한
   RA-->>AP: deviceId, 위치 수신 주소, 차량, 배정 노선
   AP->>AP: 값을 기기에 저장하고 위치 SDK를 초기화
 ```

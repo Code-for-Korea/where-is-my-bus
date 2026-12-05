@@ -48,7 +48,7 @@ Route/Stop/RouteStop/Bus의 생성·수정·삭제는 **Rails 변경과 Traccar 
 | 엔드포인트 | 규칙 |
 |---|---|
 | `POST /integrations/traccar/events` | Traccar 이벤트 포워딩. `X-Ingest-Token` 헤더(timing-safe), 실패 `401`(토큰 미설정이면 전부 401, fail-closed). **인증 성공 후에는 기록하지 않는 이벤트도 `200` + `{ status, reason }`로 ack** — 4xx면 Traccar 포워딩이 재시도 폭주한다. 이 원칙은 방어적 관례가 아니라 계약이다 |
-| `POST /integrations/traccar/register` | `{ pin }` → `200 { traccarServerUrl, deviceId, busNumber, licensePlate, route }`. `401` PIN 불일치 / `409` PIN 소모 / `429` IP당 5회 실패 → 15분 잠금(`Rails.cache`). PIN은 조건부 UPDATE(`pin_registered_at: nil` → 현재 시각)로 원자적 소모 — 이 한 줄을 풀어써서 경쟁 상태를 만들지 않는다 |
+| `POST /integrations/traccar/register` | `{ pin }` → `200 { traccarServerUrl, deviceId, busNumber, licensePlate, route }`. `401` PIN 불일치 / `409` PIN 소모 / `429` IP별 첫 실패 후 15분 안에 5번 틀리면 남은 시간 동안 등록 제한(`Rails.cache`). PIN은 조건부 UPDATE(`pin_registered_at: nil` → 현재 시각)로 원자적 소모 — 이 한 줄을 풀어써서 경쟁 상태를 만들지 않는다 |
 | `GET /integrations/traccar/bus?deviceId=` | `{ busNumber, licensePlate, route, activeTrip }`. `404 unknown_device` |
 | `POST /integrations/traccar/trips/start` | `{ deviceId }` → `{ trip }`. 이미 운행 중이면 같은 운행을 돌려준다(멱등). 배정 노선 없으면 `422 no_route_assigned`, 없는 기기 `404` |
 | `POST /integrations/traccar/trips/end` | `{ deviceId }` → `{ ended }`. 진행 중 운행이 없어도 `200`(재시도 멱등) |

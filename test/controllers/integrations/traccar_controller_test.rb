@@ -23,12 +23,16 @@ class Integrations::TraccarControllerTest < ActionDispatch::IntegrationTest
     test "register locks out only the requesting IP until expiry with #{cache_store}" do
       freeze_time
       with_cache_store(cache_store) do
-        5.times do
+        post integrations_traccar_register_path, params: { pin: "000000" }
+        assert_response :unauthorized
+
+        travel 10.minutes
+        4.times do
           post integrations_traccar_register_path, params: { pin: "000000" }
           assert_response :unauthorized
         end
 
-        travel 15.minutes - 1.second
+        travel 5.minutes - 1.second
         post integrations_traccar_register_path, params: { pin: buses(:one).pin }
         assert_response :too_many_requests
         assert_equal "too_many_attempts", response.parsed_body["error"]

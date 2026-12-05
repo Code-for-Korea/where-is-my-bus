@@ -13,7 +13,7 @@ development:
   <<: *default
   database: storage/development.sqlite3
 
-# Test databases are rebuilt from the schema. Keep them separate from development and production.
+# 테스트 DB는 스키마로 다시 만든다. 개발·운영 DB와 다른 파일을 쓴다.
 test:
   primary:
     <<: *default
