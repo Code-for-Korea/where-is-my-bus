@@ -188,8 +188,16 @@ class TrackingController {
     position.value = trip.position;
     _setOnDuty(true);
     // 서버 운행은 열렸는데 위치 전송이 안 켜진 것으로 보이면 운행은 유지하고 운전자에게 알린다 (오판으로 정상 운행을 끊지 않는다).
-    if (!sending) lastError.value = AppStrings.locationUnstable;
+    _updateLocationFeedback(sending);
     unawaited(_requestBatteryExemption());
+  }
+
+  static void _updateLocationFeedback(bool sending) {
+    if (!sending) {
+      lastError.value = AppStrings.locationUnstable;
+    } else if (lastError.value == AppStrings.backgroundLocationPermissionRequired) {
+      lastError.value = null;
+    }
   }
 
   static Future<void> _showLocationStartError() async {
@@ -324,7 +332,7 @@ class TrackingController {
     _busy = true;
     _epoch++;
     try {
-      if (!await _startSdk()) lastError.value = AppStrings.locationUnstable;
+      _updateLocationFeedback(await _startSdk());
     } catch (e) {
       debugPrint('TrackingController: recover failed: $e');
       await _showLocationStartError();
@@ -388,7 +396,7 @@ class TrackingController {
       return;
     }
     _setOnDuty(true);
-    if (!sending) lastError.value = AppStrings.locationUnstable;
+    _updateLocationFeedback(sending);
   }
 
   static Future<void> _endLocally() async {

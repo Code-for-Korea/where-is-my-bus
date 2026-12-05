@@ -377,6 +377,12 @@ void main() {
       final help = AppStrings.backgroundLocationPermissionRequired;
       expect(messages.where((message) => message == help), hasLength(2));
       expect(server.count('/trips/end'), 0);
+
+      sdk.failStart = false;
+      await TrackingController.syncWithServer();
+
+      expect(TrackingController.isTracking.value, isTrue);
+      expect(TrackingController.lastError.value, isNull);
     });
 
     test('서버에 열린 운행이 있으면 위치 전송을 자동으로 재개한다', () async {

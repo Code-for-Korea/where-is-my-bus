@@ -54,14 +54,7 @@ class _MainScreenState extends State<MainScreen> {
     final action = offersSettings
         ? SnackBarAction(label: AppStrings.openAppSettings, onPressed: AndroidLocationSettings.open)
         : null;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(message),
-        action: action,
-        duration: Duration(seconds: offersSettings ? 10 : 4),
-        persist: false,
-      ),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(message), action: action));
   }
 
   @override
