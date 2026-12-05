@@ -41,6 +41,7 @@ Route/Stop/RouteStop/Bus의 생성·수정·삭제는 **Rails 변경과 Traccar 
 - 서비스는 예외를 던지지 않고 `RESCUED_ERRORS`를 rescue해서 failure Result를 반환한다. 새 오류 종류가 생기면 목록에 추가한다.
 - 접속 정보: **환경변수 → credentials 순서**. `TRACCAR_API_BASE_URL`, 인증은 `TRACCAR_API_TOKEN`(Bearer, Traccar `web.serviceAccountToken`)이 있으면 그것을, 없으면 `TRACCAR_API_EMAIL`/`PASSWORD` 기본 인증. `base_url`이 비면 `CredentialsMissing`(→ failure Result).
 - `request()`는 non-2xx이면 `raise "Traccar API #{method} #{path} → #{code}"`를 던지고 서비스의 rescue가 받는다.
+- 읽기 전용 `TraccarPositionReceipt`는 `request(..., timeout: 1)`로 연결·응답 대기 시간을 제한하고 재시도를 끈다. 조회에만 해당하는 오류는 서비스에서 처리하고 `Receipt`의 상태로 전달한다.
 - 테스트는 클래스메서드 `stub_credentials(base_url:, token: nil, email: nil, password: nil)`로 주입한다.
 
 ## 수신 API 계약 (`Integrations::*`, `ActionController::API`)
