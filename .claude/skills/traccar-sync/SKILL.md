@@ -91,7 +91,7 @@ bin/rails test test/services/ test/controllers/integrations/ test/controllers/ad
 bin/rails test                   # 전체 (262건 기준)
 ```
 
-- **CI에는 테스트 잡이 없다** — `bin/ci`는 rubocop/audit/brakeman만 돈다. 테스트는 반드시 로컬에서 실행하고 확인한 뒤 완료를 선언한다.
+- GitHub Actions에서는 `bin/rails test`를 실행한다. 로컬에서는 변경 범위에 해당하는 테스트를 실행한다. `bin/ci`는 rubocop/audit/brakeman을 실행한다.
 - 실제 Traccar와 붙여 보려면 `docker compose up -d --build` 후 `bin/rails "demo:drive[1번]"`(`docs/local-demo.md`).
 
 ## 성공 기준
