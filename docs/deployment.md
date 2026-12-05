@@ -491,7 +491,11 @@ bin/kamal app boot                    # db:prepare가 빈 DB 4개를 만든다(�
 
 일상적인 등록·수정·삭제는 관리자 화면에서 한다. Rails 콘솔에서 모델을 직접 저장하거나 삭제하면 Rails 데이터만 바뀌므로 Traccar의 그룹·Geofence·기기와 상태가 어긋날 수 있다.
 
-콘솔에서도 관리자 화면이 사용하는 [등록 서비스](traccar-integration.md#traccar-자원과-rails-모델의-대응)로 변경한다. 정류장에는 `StopRegistration.create(attrs)`, `StopRegistration.update(stop, attrs)`, `StopRegistration.destroy(stop)`를 사용한다. `RouteStopRegistration`은 노선에 정류장을 추가하거나 제거할 때 사용한다.
+콘솔에서도 관리자 화면이 사용하는 [등록 서비스](traccar-integration.md#traccar-자원과-rails-모델의-대응)로 변경한다.
+
+- 정류장에는 `StopRegistration.create(attrs)`, `StopRegistration.update(stop, attrs)`, `StopRegistration.destroy(stop)`를 사용한다. 노선은 `RouteRegistration`, 차량은 `BusRegistration`의 같은 메서드를 사용한다.
+- 차량의 노선 배정은 `BusRegistration.update(bus, route_id: route.id)`를 사용한다. 배정을 해제하려면 `route_id: nil`을 넘긴다.
+- 노선에 정류장을 넣을 때는 `RouteStopRegistration.create(route: route, stop: stop, sequence: sequence)`를 사용한다. 뺄 때는 `RouteStopRegistration.destroy(route_stop)`을 사용한다.
 
 반환값의 `success?`와 `error`를 확인한다. Rails의 롤백으로 이미 성공한 Traccar 요청은 되돌릴 수 없으므로 다시 시도하기 전에 양쪽 상태를 확인한다. Traccar에만 자원이 남으면 관리자 화면의 재동기화로 복구할 수 없다. 상황별 복구 절차는 [Traccar 연동의 완전 롤백 정책](../.claude/skills/traccar-sync/SKILL.md#핵심-정책-완전-롤백-traccarregistration)에 정리되어 있다.
 
