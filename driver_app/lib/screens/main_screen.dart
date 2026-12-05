@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../android_location_settings.dart';
 import '../api_client.dart';
 import '../app_colors.dart';
 import '../driver_registration.dart';
@@ -43,7 +44,10 @@ class _MainScreenState extends State<MainScreen> {
   void _showErrorIfAny() {
     final message = TrackingController.lastError.value;
     if (message == null || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    final action = message == AppStrings.backgroundLocationPermissionRequired
+        ? SnackBarAction(label: AppStrings.openAppSettings, onPressed: AndroidLocationSettings.open)
+        : null;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message), action: action));
   }
 
   @override

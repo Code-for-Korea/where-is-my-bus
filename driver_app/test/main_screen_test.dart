@@ -3,6 +3,7 @@
 
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -31,6 +32,27 @@ Future<void> _openMain(WidgetTester tester, {String? routeName = '1번 노선', 
 void main() {
   setUp(TrackingController.resetForTest);
   tearDown(TrackingController.resetForTest);
+
+  testWidgets('백그라운드 위치 권한 안내에서 앱 설정을 열 수 있다', (tester) async {
+    const channel = MethodChannel('driver_app/location_settings');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <String>[];
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    await _openMain(tester);
+
+    TrackingController.lastError.value = AppStrings.backgroundLocationPermissionRequired;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text(AppStrings.backgroundLocationPermissionRequired), findsOneWidget);
+    expect(calls, isEmpty);
+
+    await tester.tap(find.text(AppStrings.openAppSettings));
+    expect(calls, ['open']);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 
   testWidgets('배정된 노선 이름을 보여준다', (tester) async {
     await _openMain(tester);

@@ -76,6 +76,8 @@ SDK `Config`엔 "포그라운드일 때만 전송"에 대응하는 옵션이 없
 ### Android 권한 팝업 순서(정상 동작)
 ① 위치정보(포그라운드, 정확한 위치 포함) → ② 알림(`POST_NOTIFICATIONS`, 포그라운드 서비스 상주 알림용) → ③ 백그라운드 위치(`ACCESS_BACKGROUND_LOCATION`, API 30+부터 일반 팝업이 아니라 설정 화면 형태 — "항상 허용" 선택 후 뒤로가기로 앱 복귀해야 콜백됨, 자동 복귀 안 됨) → ④ 배터리 최적화 예외. 이 4개 외 추가로 뜨면 이상 신호.
 
+Android 11 이상에서 운행 시작에 실패하고 백그라운드 위치 권한이 빠져 있으면 앱 설정을 여는 버튼을 보여 준다. 권한 설정 후 운전자가 운행 시작을 다시 누른다.
+
 ### `POST /integrations/traccar/register` — 계약
 - 요청: `{ pin }` (adminUrl은 요청 대상 서버 자체이므로 body에 없음)
 - 성공(200): `{ traccarServerUrl, deviceId, busNumber, licensePlate, route }` — `deviceId` = 해당 버스의 `traccar_unique_id`, `route` = **관리자가 이 차량에 배정한 노선**(`{ id, name, stops }`, 배정 전이면 `null`). 앱은 `busNumber`와 노선 이름을 저장해 메인 화면에 보여준다.

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -90,6 +92,8 @@ class _Server {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late _FakeSdk sdk;
   late _Server server;
 
@@ -113,6 +117,25 @@ void main() {
   tearDown(TrackingController.resetForTest);
 
   group('운행 시작', () {
+    test('Android 백그라운드 위치 권한이 없으면 종료 요청 후 설정 방법을 안내한다', () async {
+      const channel = MethodChannel('driver_app/location_settings');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'needsBackgroundPermission');
+        expect(server.count('/integrations/traccar/trips/end'), 1);
+        return true;
+      });
+      sdk.failStart = true;
+
+      await TrackingController.toggle();
+
+      expect(TrackingController.isTracking.value, isFalse);
+      expect(TrackingController.lastError.value, AppStrings.backgroundLocationPermissionRequired);
+    });
+
     test('서버에 운행을 시작한 뒤에야 위치 전송을 켠다', () async {
       await TrackingController.toggle();
 

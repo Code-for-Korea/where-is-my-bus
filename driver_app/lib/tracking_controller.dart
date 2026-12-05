@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:traccar_client_sdk/traccar_client_sdk.dart';
 
+import 'android_location_settings.dart';
 import 'api_client.dart';
 import 'driver_registration.dart';
 import 'l10n/app_strings.dart';
@@ -178,10 +179,12 @@ class TrackingController {
       debugPrint('TrackingController: start failed: $e');
       // GPS 권한 거부 등 SDK 자체 실패 — 서버에는 운행이 이미 열렸으므로 되돌리고(실패해도 다음 동기화가 서버 상태를 따른다)
       // 상태는 그대로 두고 UI(SnackBar)에 사유를 보여준다.
-      lastError.value = AppStrings.startFailedPermission;
       try {
         await ApiClient.endTrip(adminUrl: adminUrl, deviceId: deviceId);
       } on ApiException catch (_) {}
+      lastError.value = await AndroidLocationSettings.needsBackgroundPermission()
+          ? AppStrings.backgroundLocationPermissionRequired
+          : AppStrings.startFailedPermission;
       return;
     }
 

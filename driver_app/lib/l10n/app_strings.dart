@@ -76,6 +76,11 @@ class AppStrings {
       _t((ko: '운행을 종료하지 못했습니다 ($code). 연결을 확인하고 다시 눌러주세요.', en: 'Could not end the trip ($code). Check the connection and tap again.'));
   static String get startFailedPermission =>
       _t((ko: '운행 시작에 실패했습니다. 위치 권한을 확인해주세요.', en: 'Could not start. Please check the location permission.'));
+  static String get backgroundLocationPermissionRequired => _t((
+    ko: '운행을 시작하려면 앱 설정의 위치 권한에서 ‘항상 허용’을 선택해주세요.',
+    en: 'To start a trip, choose “Allow all the time” for location in your app settings.',
+  ));
+  static String get openAppSettings => _t((ko: '앱 설정 열기', en: 'Open app settings'));
   static String get stopFailedError => _t((ko: '위치 전송을 멈추지 못했습니다.', en: 'Could not stop sending the position.'));
   static String get locationUnstable =>
       _t((ko: '위치 연결이 불안정합니다. 앱을 완전히 종료한 뒤 다시 실행해주세요.', en: 'The location connection is unstable. Please fully close and reopen the app.'));
