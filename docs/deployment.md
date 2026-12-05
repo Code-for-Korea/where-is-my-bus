@@ -483,7 +483,7 @@ bin/kamal app boot                    # db:prepare가 빈 DB 4개를 만든다(�
 ### 자동화가 필요해지면 (후속 제안)
 
 지금 규모(정류장 몇 개, 노선 몇 개)는 위 수동 입력이 가장 안전하다. 규모가 늘거나 B를 자주 하게 되면 **CSV/YAML을 읽어 `*Registration` 서비스로 등록하는 rake 작업**(예: `ops:bootstrap`)을 만든다.
-- [콘솔 작업에 사용하는 등록 서비스](#콘솔에서-운영-데이터를-변경할-때)로 데이터를 변경한다.
+- `StopRegistration` 같은 등록 서비스로 변경해야 Traccar 동기화와 롤백 규칙이 적용된다([등록 서비스 사용법](#콘솔에서-운영-데이터를-변경할-때)).
 - 이미 있으면 건너뛰도록 멱등하게 만들고, `demo:seed`처럼 운영 가드는 두되 **명시적 확인 환경변수가 있을 때만** 실행한다.
 - 파일에는 PIN·토큰을 넣지 않는다(저장소가 공개다).
 
@@ -491,9 +491,9 @@ bin/kamal app boot                    # db:prepare가 빈 DB 4개를 만든다(�
 
 일상적인 등록·수정·삭제는 관리자 화면에서 한다. Rails 콘솔에서 모델을 직접 저장하거나 삭제하면 Rails 데이터만 바뀌므로 Traccar의 그룹·Geofence·기기와 상태가 어긋날 수 있다.
 
-콘솔에서도 관리자 화면이 사용하는 [등록 서비스](traccar-integration.md#traccar-자원과-rails-모델의-대응)로 변경한다. 예를 들어 정류장을 등록할 때는 `StopRegistration.create(attrs)`를 호출한다. 기존 정류장 수정은 `StopRegistration.update(stop, attrs)`를 사용한다.
+콘솔에서도 관리자 화면이 사용하는 [등록 서비스](traccar-integration.md#traccar-자원과-rails-모델의-대응)로 변경한다. 정류장에는 `StopRegistration.create(attrs)`, `StopRegistration.update(stop, attrs)`, `StopRegistration.destroy(stop)`를 사용한다. `RouteStopRegistration`은 노선에 정류장을 추가하거나 제거할 때 사용한다.
 
-반환값의 `success?`와 `error`를 확인한다. Rails의 롤백으로 이미 성공한 Traccar 요청은 되돌릴 수 없으므로 다시 시도하기 전에 양쪽 상태를 확인한다. Traccar에만 자원이 남으면 관리자 화면의 재동기화로 복구할 수 없다. 상황별 복구 절차는 [Traccar 연동 작업 지침](../.claude/skills/traccar-sync/SKILL.md)의 완전 롤백 정책 절에 정리되어 있다.
+반환값의 `success?`와 `error`를 확인한다. Rails의 롤백으로 이미 성공한 Traccar 요청은 되돌릴 수 없으므로 다시 시도하기 전에 양쪽 상태를 확인한다. Traccar에만 자원이 남으면 관리자 화면의 재동기화로 복구할 수 없다. 상황별 복구 절차는 [Traccar 연동의 완전 롤백 정책](../.claude/skills/traccar-sync/SKILL.md#핵심-정책-완전-롤백-traccarregistration)에 정리되어 있다.
 
 ## 마이그레이션
 
