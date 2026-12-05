@@ -37,7 +37,7 @@ class StatusScreen extends StatelessWidget {
                   Expanded(
                     child: _StatusCard(
                       label: AppStrings.routeLabel,
-                      value: DriverRegistration.routeName ?? '—',
+                      value: DriverRegistration.routeName ?? AppStrings.positionNone,
                     ),
                   ),
                   const SizedBox(width: 10),
