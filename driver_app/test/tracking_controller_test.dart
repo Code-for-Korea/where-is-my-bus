@@ -348,6 +348,31 @@ void main() {
   });
 
   group('서버와 맞추기 (앱을 다시 켰을 때 등)', () {
+    test('서버 운행을 재개하지 못하면 다시 실패할 때도 위치 설정을 안내한다', () async {
+      const channel = MethodChannel('driver_app/location_settings');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'needsBackgroundPermission');
+        return true;
+      });
+      final messages = <String?>[];
+      void recordMessage() => messages.add(TrackingController.lastError.value);
+      TrackingController.lastError.addListener(recordMessage);
+      addTearDown(() => TrackingController.lastError.removeListener(recordMessage));
+      server.bus = () async => _json({'busNumber': '1', 'route': {'name': '1번 노선'}, 'activeTrip': _trip});
+      sdk.failStart = true;
+
+      await TrackingController.syncWithServer();
+      await TrackingController.syncWithServer();
+
+      final help = AppStrings.backgroundLocationPermissionRequired;
+      expect(messages.where((message) => message == help), hasLength(2));
+      expect(server.count('/trips/end'), 0);
+    });
+
     test('서버에 열린 운행이 있으면 위치 전송을 자동으로 재개한다', () async {
       server.bus = () async => _json({
             'busNumber': '1',

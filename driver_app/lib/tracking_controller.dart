@@ -194,9 +194,11 @@ class TrackingController {
   }
 
   static Future<void> _showLocationStartError() async {
-    lastError.value = await AndroidLocationSettings.needsBackgroundPermission()
+    final message = await AndroidLocationSettings.needsBackgroundPermission()
         ? AppStrings.backgroundLocationPermissionRequired
         : AppStrings.startFailedPermission;
+    if (lastError.value == message) lastError.value = null;
+    lastError.value = message;
   }
 
   /// Android 절전(Doze·제조사 배터리 관리)에 걸리면 한동안 되다가 멈춘다 — 배터리 최적화 예외를 시스템 팝업으로 요청한다.

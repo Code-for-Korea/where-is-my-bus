@@ -50,6 +50,10 @@ void main() {
     expect(find.text(AppStrings.backgroundLocationPermissionRequired), findsOneWidget);
     expect(calls, isEmpty);
 
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.openAppSettings), findsOneWidget);
+
     await tester.tap(find.text(AppStrings.openAppSettings));
     expect(calls, ['open']);
   }, variant: const TargetPlatformVariant({TargetPlatform.android}));
