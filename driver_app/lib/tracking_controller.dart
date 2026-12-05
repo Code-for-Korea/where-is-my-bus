@@ -177,12 +177,11 @@ class TrackingController {
       sending = await _startSdk();
     } catch (e) {
       debugPrint('TrackingController: start failed: $e');
-      // GPS 권한 거부 등 SDK 자체 실패 — 서버에는 운행이 이미 열렸으므로 되돌리고(실패해도 다음 동기화가 서버 상태를 따른다)
-      // 상태는 그대로 두고 UI(SnackBar)에 사유를 보여준다.
+      await _showLocationStartError();
+      // 서버에는 운행이 이미 열렸으므로 되돌린다. 실패해도 다음 동기화가 서버 상태를 따른다.
       try {
         await ApiClient.endTrip(adminUrl: adminUrl, deviceId: deviceId);
       } on ApiException catch (_) {}
-      await _showLocationStartError();
       return;
     }
 

@@ -117,7 +117,7 @@ void main() {
   tearDown(TrackingController.resetForTest);
 
   group('운행 시작', () {
-    test('Android 백그라운드 위치 권한이 없으면 종료 요청 후 설정 방법을 안내한다', () async {
+    test('Android 백그라운드 위치 권한 안내를 서버 종료 응답보다 먼저 표시한다', () async {
       const channel = MethodChannel('driver_app/location_settings');
       final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -125,13 +125,19 @@ void main() {
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       messenger.setMockMethodCallHandler(channel, (call) async {
         expect(call.method, 'needsBackgroundPermission');
-        expect(server.count('/integrations/traccar/trips/end'), 1);
         return true;
       });
       sdk.failStart = true;
+      String? messageWhenEnding;
+      server.end = () {
+        messageWhenEnding = TrackingController.lastError.value;
+        return _json({'ended': true});
+      };
 
       await TrackingController.toggle();
 
+      expect(messageWhenEnding, AppStrings.backgroundLocationPermissionRequired);
+      expect(server.count('/integrations/traccar/trips/end'), 1);
       expect(TrackingController.isTracking.value, isFalse);
       expect(TrackingController.lastError.value, AppStrings.backgroundLocationPermissionRequired);
     });
