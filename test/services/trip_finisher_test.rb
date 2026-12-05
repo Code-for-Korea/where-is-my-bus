@@ -34,6 +34,18 @@ class TripFinisherTest < ActiveSupport::TestCase
     assert_nil result.trip
   end
 
+  test "does not overwrite the end time when the active trip was already loaded" do
+    bus = buses(:one)
+    trip = bus.active_trip
+    ended_at = 1.minute.ago.change(usec: 0)
+    Trip.find(trip.id).finish!(ended_at)
+
+    result = TripFinisher.call(bus)
+
+    assert_nil result.trip
+    assert_equal ended_at, trip.reload.ended_at
+  end
+
   test "frees the bus to start another trip" do
     TripFinisher.call(buses(:one))
 

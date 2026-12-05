@@ -33,6 +33,7 @@ Rails.application.routes.draw do
     resources :buses do
       member { post :regenerate_pin }
       member { post :sync_device }
+      member { post :finish_trip }
     end
     get "guides/bus_registration", to: "guides#bus_registration", as: :bus_registration_guide
   end
