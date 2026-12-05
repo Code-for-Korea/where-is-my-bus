@@ -330,7 +330,7 @@ bin/kamal app exec --interactive --reuse "env TRACCAR_ADMIN_EMAIL=<이메일> bi
 - **GitHub 비공개 패키지 무료 한도(GitHub Free: 저장 500MB, 전송 월 1GB)와 비교**: 첫 push 약 185MB는 저장 한도의 37%다. 모든 버전을 남기면 코드만 바꾼 배포 약 12회에서 500MB에 닿는다(`(500−185)/26`). 전송은 서버가 첫 pull 약 185MB + 배포마다 약 26MB를 받으므로 월 1GB로 배포 약 30회다. **단 이 한도는 비공개 패키지에만 해당한다.** 공개 패키지는 무료이고 컨테이너 레지스트리의 저장·대역폭은 문서상 "현재 무료"다(변경 시 최소 1개월 전 공지). 한도가 *압축 크기*로 계산되는지는 문서에서 확인하지 못했다. 압축 전 크기(501MB)로 센다면 한도(500MB)에 딱 닿는다.
 - Kamal은 레지스트리의 옛 버전을 지우지 않는다. 오래된 태그 정리는 따로 해야 한다(GitHub 패키지 화면).
 - **첨부와 이미지 변환을 쓰지 않는다.** 위 이미지 크기는 `image_processing` gem과 `libvips`를 제거했을 때 측정했다. 이후 Active Storage와 이를 간접 로드하던 Action Mailbox·Action Text의 엔진 설정도 제거했다(`future-improvements.md` 31번).
-- **첨부를 추가할 때**는 `config/application.rb`에 `require "active_storage/engine"`을 추가하고, `config/storage.yml`과 환경별 `config.active_storage.service`를 설정한다. 테이블은 `bin/rails active_storage:install`과 `bin/rails db:migrate`로 만든다. `:local` 저장소를 컨테이너의 `storage/`에 두면 기존 호스트 볼륨과 `bin/backup-storage`의 일반 파일 백업을 쓸 수 있다.
+- **첨부를 추가할 때**는 `config/application.rb`에 `require "active_storage/engine"`을 추가하고, `config/storage.yml`과 환경별 `config.active_storage.service`를 설정한다. 테이블은 `bin/rails active_storage:install`과 `bin/rails db:migrate`로 만든다. `:local` 저장소를 컨테이너의 `storage/`에 두면 기존 호스트 볼륨과 `bin/backup-storage`의 일반 파일 백업을 쓸 수 있다. 이미지 변환 없이 첨부만 사용한다면 `config.active_storage.variant_processor = :disabled`도 지정한다.
 - **이미지 변환도 필요하면** `Gemfile`에 `image_processing`을 추가하고, `Dockerfile`과 `Dockerfile.dev`에 `libvips`를 다시 설치한다. 빌드 후 부팅 경고와 이미지 크기·메모리를 확인한다.
 - **로컬에서 `/`로 요청하면 403이 나온다.** 운영 모드는 `config.hosts`가 `where-is-my-bus.codefor.kr`와 `rails-app`만 허용하기 때문이다(`Host`를 도메인으로 주면 200). 로컬 컨테이너 시험에서는 `curl -H 'Host: where-is-my-bus.codefor.kr' ...`로 한다.
 
