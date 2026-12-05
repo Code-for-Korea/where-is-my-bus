@@ -106,7 +106,7 @@ Traccar만 따로 다루는 명령은 `bin/traccar [up|down|status|logs|reset]`�
 2026-12-05에 macOS(Apple Silicon), Colima 0.10.1의 Docker, Traccar 6.14.4에서 확인했다. Ruby 4.0.10과 Tailwind CLI 4.3.0을 사용했다.
 
 1. `bin/dev`로 Rails와 Traccar를 기동한 뒤 `bin/rails demo:seed`를 실행했다.
-2. `bin/rails "demo:drive[1번]"`을 실행해 운행 한 건의 시작·종료와 네 정류장의 진입·이탈 이벤트가 Rails 방문 기록에 반영되는 것을 확인했다.
+2. `bin/rails "demo:drive[1번]"`을 실행해 운행(`trips`) 한 건이 열리고 닫혔으며, 네 정류장의 진입·이탈 이벤트가 방문 기록(`stop_visits`)에 반영됐다.
 3. `Ctrl+C`로 `bin/dev`를 종료해 Rails 서버가 내려가고 `where-is-my-bus-traccar` 컨테이너가 제거되는 것을 확인했다.
 
 실제 휴대폰에서 위치를 전송하는 시험은 남아 있다. 기동에 실패하면 `bin/traccar status`와 `bin/traccar logs`로 상태를 확인한다.
