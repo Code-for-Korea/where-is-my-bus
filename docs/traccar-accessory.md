@@ -111,7 +111,7 @@ config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 ```
 
 - 환경변수가 없으므로 이미지를 빌드할 때(`assets:precompile`)도 값이 있고 `if` 가드가 필요 없다(`nil.strip` 문제가 없다).
-- **도메인이 두 파일에 적힌다**(`production.rb`, `deploy.yml`의 `proxy.host`). 도메인을 바꾸면 둘을 같이 바꿔야 하고, 한쪽을 빼먹으면 `proxy.host`는 통과하는데 Rails가 403을 줘서 **사이트 전체가 막힌다.** `test/lib/production_hosts_test.rb`가 `deploy.yml`의 `proxy.host`, `network-alias`, `EVENT_FORWARD_URL` 호스트가 허용 목록에 있는지 비교하므로 테스트를 돌리면 잡힌다. **이 저장소의 CI에는 테스트 잡이 없어서 로컬에서 돌려야 한다**(AGENTS.md).
+- **도메인이 두 파일에 적힌다**(`production.rb`, `deploy.yml`의 `proxy.host`). 도메인을 바꾸면 둘을 같이 바꿔야 하고, 한쪽을 빼먹으면 `proxy.host`는 통과하는데 Rails가 403을 줘서 **사이트 전체가 막힌다.** GitHub Actions의 Rails 테스트에 포함된 `test/lib/production_hosts_test.rb`가 `deploy.yml`의 `proxy.host`, `network-alias`, `EVENT_FORWARD_URL` 호스트가 허용 목록에 있는지 확인한다.
 - 환경변수 5가지 조합을 지원하던 이전 모듈에서 얻은 동작은 그대로다(공개 도메인과 내부 이름 허용, 그 밖은 403, `/up`은 예외).
 - 후속 작업(환경변수화)은 `APP_HOST`를 `deploy.yml` 한 곳에서 내리고 `production.rb`가 읽는 방식이다. 이때 `if ENV["APP_HOST"].present?` 가드가 필요하다.
 
