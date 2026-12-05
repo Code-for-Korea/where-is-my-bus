@@ -60,8 +60,8 @@
 
 ### 확인한 것
 <!-- 직접 실행한 것과 결과. 숫자와 명령 포함.
-     rubocop, brakeman, bundler-audit, importmap audit은 CI가 PR마다 자동으로 실행하므로 적지 않아도 됩니다. -->
-- [ ] `bin/rails test` (N건 통과)
+     CI는 전체 Rails 테스트, rubocop, brakeman, bundler-audit, importmap audit을 실행합니다. -->
+- [ ] 변경 범위 테스트 (명령, 통과 건수)
 - [ ] 화면 변경은 브라우저에서 확인 (확인한 동작을 적기)
 - 그 밖에 확인한 것:
 

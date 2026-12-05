@@ -237,7 +237,7 @@ bin/kamal app logs         # 부팅 로그
 | 장치 | 보는 것 | 못 보는 것 |
 |---|---|---|
 | `bin/deploy` 사전 점검 | `production.key`, 토큰 두 개가 환경변수나 `.env.deploy`에 있는지 | `dev-` 값, 두 URL. `bin/kamal`을 직접 쓰면 거치지 않음 |
-| `test/lib/traccar_production_check_test.rb` | `deploy.yml`이 네 설정을 내려 주고 그 값이 검사를 통과하는지, `.kamal/secrets`에 비밀 이름이 있는지, 부팅 | 배포하는 사람의 셸에서 오는 토큰 값. CI에는 테스트 잡이 없어 로컬에서 돌려야 함 |
+| `test/lib/traccar_production_check_test.rb` (GitHub Actions에서도 실행) | `deploy.yml`이 네 설정을 내려 주고 그 값이 검사를 통과하는지, `.kamal/secrets`에 비밀 이름이 있는지, 부팅 | 배포하는 사람의 셸에서 오는 토큰 값 |
 | 이 부팅 검사 | 실제로 컨테이너가 받은 최종 값 | 아래 한계 |
 
 **알려진 한계(모두 직접 확인함).** 이 검사는 값의 *모양*만 본다.
@@ -534,7 +534,7 @@ bin/kamal app exec --reuse "bin/rails runner 'puts Stop.where(region_id: nil).co
 네 곳을 같이 바꾼다.
 
 1. `config/deploy.yml`의 `proxy.host`
-2. `config/environments/production.rb`의 `config.hosts`(같은 도메인 문자열). **빼먹으면 프록시는 통과시키는데 Rails가 403을 줘서 사이트 전체가 막힌다.** `bin/rails test test/lib/production_hosts_test.rb`가 두 값의 불일치를 잡는다(CI에는 테스트 잡이 없으니 로컬에서 돌린다)
+2. `config/environments/production.rb`의 `config.hosts`(같은 도메인 문자열). **빼먹으면 프록시는 통과시키는데 Rails가 403을 줘서 사이트 전체가 막힌다.** GitHub Actions의 Rails 테스트에서 두 값의 불일치를 확인한다. 로컬에서는 `bin/rails test test/lib/production_hosts_test.rb`로 확인할 수 있다.
 3. 운영 credentials의 `site_url`
 4. 운전자 앱이 받는 위치 전송 주소 `TRACCAR_SERVER_URL`(`deploy.yml` `env.clear`)
 

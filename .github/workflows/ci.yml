@@ -8,6 +8,25 @@ on:
     paths-ignore: [ "driver_app/**" ]
 
 jobs:
+  test_rails:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      RAILS_ENV: test
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Run Rails tests
+        run: bin/rails test
+
   scan_ruby:
     runs-on: ubuntu-latest
 
