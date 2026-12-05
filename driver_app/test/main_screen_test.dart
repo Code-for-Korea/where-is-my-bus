@@ -54,6 +54,19 @@ void main() {
     expect(calls, ['open']);
   }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 
+  testWidgets('새 알림이 나오면 이전 위치 권한 안내가 사라진다', (tester) async {
+    await _openMain(tester);
+
+    TrackingController.lastError.value = AppStrings.backgroundLocationPermissionRequired;
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.backgroundLocationPermissionRequired), findsOneWidget);
+
+    TrackingController.lastError.value = AppStrings.tripEndedByServer;
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.backgroundLocationPermissionRequired), findsNothing);
+    expect(find.text(AppStrings.tripEndedByServer), findsOneWidget);
+  });
+
   testWidgets('배정된 노선 이름을 보여준다', (tester) async {
     await _openMain(tester);
 

@@ -182,9 +182,7 @@ class TrackingController {
       try {
         await ApiClient.endTrip(adminUrl: adminUrl, deviceId: deviceId);
       } on ApiException catch (_) {}
-      lastError.value = await AndroidLocationSettings.needsBackgroundPermission()
-          ? AppStrings.backgroundLocationPermissionRequired
-          : AppStrings.startFailedPermission;
+      await _showLocationStartError();
       return;
     }
 
@@ -193,6 +191,12 @@ class TrackingController {
     // 서버 운행은 열렸는데 위치 전송이 안 켜진 것으로 보이면 운행은 유지하고 운전자에게 알린다 (오판으로 정상 운행을 끊지 않는다).
     if (!sending) lastError.value = AppStrings.locationUnstable;
     unawaited(_requestBatteryExemption());
+  }
+
+  static Future<void> _showLocationStartError() async {
+    lastError.value = await AndroidLocationSettings.needsBackgroundPermission()
+        ? AppStrings.backgroundLocationPermissionRequired
+        : AppStrings.startFailedPermission;
   }
 
   /// Android 절전(Doze·제조사 배터리 관리)에 걸리면 한동안 되다가 멈춘다 — 배터리 최적화 예외를 시스템 팝업으로 요청한다.
@@ -322,7 +326,7 @@ class TrackingController {
       if (!await _startSdk()) lastError.value = AppStrings.locationUnstable;
     } catch (e) {
       debugPrint('TrackingController: recover failed: $e');
-      lastError.value = AppStrings.startFailedPermission; // 조용히 넘어가면 운행 중으로 보이는데 위치가 안 나간다
+      await _showLocationStartError();
     } finally {
       _busy = false;
       _epoch++;
@@ -379,7 +383,7 @@ class TrackingController {
       sending = await _startSdk();
     } catch (e) {
       debugPrint('TrackingController: resume failed: $e');
-      lastError.value = AppStrings.startFailedPermission;
+      await _showLocationStartError();
       return;
     }
     _setOnDuty(true);

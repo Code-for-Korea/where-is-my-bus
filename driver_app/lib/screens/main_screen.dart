@@ -20,6 +20,8 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
+  bool _showingLocationHelp = false;
+
   @override
   void initState() {
     super.initState();
@@ -42,12 +44,17 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   void _showErrorIfAny() {
+    if (!mounted) return;
     final message = TrackingController.lastError.value;
-    if (message == null || !mounted) return;
-    final action = message == AppStrings.backgroundLocationPermissionRequired
+    final messenger = ScaffoldMessenger.of(context);
+    final offersSettings = message == AppStrings.backgroundLocationPermissionRequired;
+    if (_showingLocationHelp || offersSettings) messenger.clearSnackBars();
+    _showingLocationHelp = offersSettings;
+    if (message == null) return;
+    final action = offersSettings
         ? SnackBarAction(label: AppStrings.openAppSettings, onPressed: AndroidLocationSettings.open)
         : null;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message), action: action));
+    messenger.showSnackBar(SnackBar(content: Text(message), action: action, persist: false));
   }
 
   @override
