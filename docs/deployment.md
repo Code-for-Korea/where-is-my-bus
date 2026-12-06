@@ -414,7 +414,7 @@ sqlite3 /tmp/restore/production.sqlite3 "select count(*) from users;"
 - **Rails에 레코드가 있고 Traccar 자원이 삭제됐으면** 저장된 ID로 보내는 수정 요청은 [성공으로 응답할 수 있다](traccar-integration.md#자원-복구-응답-실측). Traccar 서비스 토큰으로 저장한 ID를 직접 조회한다(`GET /api/groups/{id}`, `GET /api/geofences/{id}`, `GET /api/devices/{id}`). HTTP 404로 자원이 없음을 확인한 경우에만 다음 단계로 진행한다. [복구 명령](#저장된-id-정정과-정류장-연결)의 예처럼 해당 레코드의 `traccar_geofence_id`, `traccar_group_id`, `traccar_device_id` 중 사라진 자원의 ID만 비운다. 상세 화면에서 다시 동기화하고 새 ID를 확인한다.
 - **여러 자원이 빠졌으면** 그룹과 Geofence를 먼저 복구하고 차량을 다시 동기화한 뒤 정류장 연결을 복구한다.
 - **그룹을 다시 만들었으면** 그 노선에 배정된 차량을 각각 재동기화해 기기를 새 그룹으로 옮긴다. 그룹만 빠졌던 경우에도 이 단계가 필요하다.
-- **기기 재생성 후 노선 배정에 실패했으면** Traccar에 같은 `uniqueId`의 기기만 남을 수 있다. 아래 목록 조회에서 Rails 차량의 `traccar_unique_id`와 일치하는 기기의 내부 `id`를 찾는다. 재시도 과정에서 생긴 미연결 기기임을 확인해 아래 **Traccar에만 자원이 남으면** 항목에 따라 삭제한 뒤 차량을 다시 동기화한다.
+- **기기를 다시 만드는 재동기화가 실패했으면** Traccar에 생성 요청이 반영된 뒤 응답 수신·처리, Rails 저장 또는 노선 배정에서 실패해 같은 `uniqueId`의 기기만 남을 수 있다. 재시도의 `POST /api/devices`가 같은 식별자 때문에 실패할 때는 아래 목록 조회에서 Rails 차량의 `traccar_unique_id`와 일치하는 기기의 내부 `id`를 찾는다. 재시도 과정에서 생긴 미연결 기기임을 확인해 아래 **Traccar에만 자원이 남으면** 항목에 따라 삭제한 뒤 차량을 다시 동기화한다.
 - **Geofence나 그룹을 다시 만들었거나 둘 사이의 연결이 빠졌으면** [복구 명령](#저장된-id-정정과-정류장-연결)의 예처럼 영향받은 기존 `RouteStop` 각각에 대해 `TraccarRouteStopLink.link(route_stop)`를 호출하고 결과의 `failure?`와 `error`를 확인한다. 그룹을 다시 만들었으면 해당 노선의 모든 정류장, Geofence를 다시 만들었으면 해당 정류장이 속한 모든 노선이 대상이다. [이미 연결된 쌍도 다시 연결할 수 있다](traccar-integration.md#알아둘-동작-실측).
 - **Traccar에만 자원이 남으면** [`all=true` 목록 조회](traccar-integration.md#자원-복구-응답-실측)로 후보를 찾고 내부 ID로 직접 조회한다. 기기는 `uniqueId`, 그룹은 이름, Geofence는 이름과 영역을 대조한다. 해당 ID를 저장한 Rails 레코드와 사용 중인 연결이 없고 이 작업에서 남은 자원임을 확인한 뒤 Traccar API의 해당 ID 경로에 `DELETE`를 요청한다.
 
