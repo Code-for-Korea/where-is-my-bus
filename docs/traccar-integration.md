@@ -24,7 +24,7 @@ Rails가 그 이벤트를 받아 "버스가 어느 정류장에 있는가"를 �
 | `Bus`에 노선 배정(`buses.route_id`) | 기기를 그 노선의 그룹으로 이동 (배정을 풀면 그룹에서 뺌) | `BusRegistration` (노선 화면의 배정 포함) |
 | `Trip` 시작·종료 | 없음 — Traccar를 부르지 않는다 | `TripStarter`, `TripFinisher` |
 
-모든 등록·삭제는 Rails 변경과 Traccar 호출을 한 트랜잭션으로 묶는다. Traccar가 실패하면 Rails 변경도 취소된다.
+모든 등록·삭제는 Rails 변경과 Traccar 호출을 한 트랜잭션으로 묶는다. Traccar가 실패하면 Rails 변경도 취소된다. 이전에 성공한 Traccar 변경은 외부 HTTP 요청이므로 롤백되지 않는다. 양쪽 상태가 어긋나면 [상황별 복구 절차](deployment.md#rails와-traccar의-자원이-어긋날-때)를 따른다.
 운전자의 운행 시작·종료는 Traccar를 부르지 않으므로 Traccar 장애와 무관하게 동작한다.
 
 ## 이벤트 흐름
@@ -82,7 +82,8 @@ Rails 쪽 접속 정보는 환경변수가 credentials보다 우선한다.
 ## 알아둘 동작 (실측)
 
 - 위치 시각이 직전 위치보다 과거면 Traccar는 이벤트를 만들지 않는다.
-- 같은 쌍을 `POST /api/permissions`로 다시 연결해도 오류가 아니다. `DELETE /api/permissions`는 JSON 본문으로 해제한다.
+- 같은 쌍을 `POST /api/permissions`로 다시 연결할 수 있다. 로컬 Traccar 6.14.4에서 첫 요청과 재요청 모두 HTTP 204였다(2026-12-06). `DELETE /api/permissions`는 JSON 본문으로 해제한다.
+- 로컬 Traccar 6.14.4에서 없는 그룹·Geofence·기기 ID로 보낸 수정 요청은 모두 HTTP 200이었고, 뒤이어 각 ID를 조회한 응답은 HTTP 404였다(2026-12-06).
 - 서비스 토큰 계정은 목록 API(`GET /api/devices` 등)가 비어 있다. ID로 직접 조회하는 호출만 동작한다.
 - 이벤트 페이로드의 필드 구성은 `docs/design-event-driven-rewrite.md` 6절.
 
