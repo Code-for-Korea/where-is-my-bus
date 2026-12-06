@@ -416,7 +416,7 @@ sqlite3 /tmp/restore/production.sqlite3 "select count(*) from users;"
 - **그룹을 다시 만들었으면** 그 노선에 배정된 차량을 각각 재동기화해 기기를 새 그룹으로 옮긴다. 그룹만 빠졌던 경우에도 이 단계가 필요하다.
 - **기기를 다시 만드는 재동기화가 실패했으면** Traccar에 생성 요청이 반영된 뒤 응답 수신·처리, Rails 저장 또는 노선 배정에서 실패해 같은 `uniqueId`의 기기만 남을 수 있다. 재동기화에서 `POST /api/devices`가 다시 실패하면 관리자 화면의 오류에서 HTTP 상태 코드를 확인한다. 오류에는 응답 본문이 포함되지 않으므로, 아래 목록을 조회해 Rails 차량의 `traccar_unique_id`와 일치하는 기기의 내부 `id`가 있는지 확인한다. 아래 **Traccar에만 자원이 남으면** 항목과 [연결 확인](#삭제-전-연결-확인)에 따라 이 작업에서 생긴 미연결 기기임을 확인한 경우에만 삭제한 뒤 차량을 다시 동기화한다.
 - **Geofence나 그룹을 다시 만들었거나 둘 사이의 연결이 빠졌으면** [복구 명령](#저장된-id-정정과-정류장-연결)의 예처럼 영향을 받은 기존 `RouteStop`을 확인하고 Traccar에서 빠진 쌍에만 `TraccarRouteStopLink.link(route_stop)`를 호출한다. 그룹을 다시 만들었으면 해당 노선의 모든 정류장, Geofence를 다시 만들었으면 해당 정류장이 속한 모든 노선이 확인 대상이다. [같은 쌍을 다시 보내면 중복 연결이 생길 수 있다](traccar-integration.md#자원-복구-응답-실측).
-- **Traccar에만 자원이 남으면** [`all=true` 목록 조회](traccar-integration.md#자원-복구-응답-실측)로 후보를 찾고 내부 ID로 직접 조회한다. 기기는 `uniqueId`, 그룹은 이름, Geofence는 이름과 영역을 대조한다. 해당 ID를 저장한 Rails 레코드와 [사용 중인 연결](#삭제-전-연결-확인)이 없고 이 작업에서 남은 자원임을 확인한 뒤 Traccar API의 해당 ID 경로에 `DELETE`를 요청한다.
+- **Traccar에만 자원이 남으면** [`all=true` 목록 조회](traccar-integration.md#자원-복구-응답-실측)로 후보를 찾고 내부 ID로 직접 조회한다. 기기는 이름(번호판)과 확인할 수 있는 `uniqueId`, 그룹은 이름, Geofence는 이름과 영역을 대조한다. 차량 등록 자체가 롤백되면 Rails에는 `uniqueId`가 남지 않으므로 실패한 등록의 번호판을 기준으로 후보를 찾는다. 해당 ID를 저장한 Rails 레코드와 [사용 중인 연결](#삭제-전-연결-확인)이 없고 이 작업에서 남은 자원임을 확인한 뒤 Traccar API의 해당 ID 경로에 `DELETE`를 요청한다.
 
 ### 삭제 전 연결 확인
 
@@ -431,6 +431,8 @@ sqlite3 /tmp/restore/production.sqlite3 "select count(*) from users;"
 권한 조회의 `0`은 해당 종류의 모든 ID를 대상으로 한다. 요청이 HTTP 200을 반환했을 때 배열을 확인한다. Traccar에서 별도로 설정한 연결이 있으면 함께 확인한다.
 
 ### 운영 Rails에서 Traccar API 조회
+
+2026-12-07까지 로컬 Traccar 6.14.4와 Rails 테스트 DB에서 API 조회, 연결 복구, ID 정정과 기기 삭제 조건을 확인했다. 아래 Kamal 예시는 셸과 Ruby 문법을 검사했다.
 
 배포 PC에서 실행 중인 Rails 컨테이너로 접속하면 Rails에 설정된 내부 API 주소와 서비스 토큰을 그대로 쓴다. 아래 예시의 `TRACCAR_DEVICE_ID`는 확인할 **Traccar 기기 ID**로, `RAILS_BUS_ID`는 해당 **Rails 차량 ID**로 바꾼다. 직접 조회에서 자원이 있으면 200이 나오고, 자원이 없으면 API 오류에 404가 표시된다. 목록을 예로 든 두 번째 명령은 `uniqueId`가 일치하는 기기의 내부 ID만 출력한다.
 
