@@ -334,6 +334,7 @@ bin/rubocop           # 스타일
 
 - ⚠️ **GitHub Actions CI에는 테스트 잡이 없습니다** — rubocop / brakeman / bundler-audit / importmap audit만 돕니다. 테스트는 로컬에서 직접 실행해 주세요. `driver_app`은 CI가 무시하므로 `flutter analyze`·`flutter test`도 로컬에서 실행해야 합니다.
 - 관리자 영역은 `Admin::BaseController`에서 운영자 권한을 강제합니다.
+- 정류장, 노선, 차량의 운영 데이터는 관리자 화면에서 변경하세요. Rails 콘솔이 필요한 경우 [콘솔에서 운영 데이터를 변경할 때](docs/deployment.md#콘솔에서-운영-데이터를-변경할-때)를 참고하세요.
 - AI 코딩 에이전트용 프로젝트 가이드는 [AGENTS.md](AGENTS.md)에 있습니다.
 
 ---
