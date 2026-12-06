@@ -470,7 +470,7 @@ bin/kamal app boot                    # db:prepare가 빈 DB 4개를 만든다(�
 4. **노선에 정류장 연결**: 노선 상세에서 정차 순서대로 추가한다(순서는 나중에 바꾸기 어렵다, `future-improvements.md` 11번).
 5. **차량**: 번호판(필수, 중복 불가)을 입력하고 **노선을 배정한다**. PIN(6자리)과 `traccar_unique_id`가 자동 생성된다.
 6. **PIN 전달**: 차량 상세의 PIN과 서버 주소를 운전자에게 전달한다. PIN은 1회용이라 쓰이면 소모되고, 분실·기기 교체는 "PIN 재발급".
-7. **확인**: Traccar 웹 UI에서 Geofence·그룹·기기 개수가 Rails의 정류장·노선·차량 수와 같은지, 승객 화면에 노선·정류장이 보이는지 본다. 어긋나면 admin의 `sync_geofence`·`sync_group`·`sync_device`로 다시 맞춘다.
+7. **확인**: Traccar 웹 UI에서 Geofence·그룹·기기 개수가 Rails의 정류장·노선·차량 수와 같은지, 승객 화면에 노선·정류장이 보이는지 본다. 어긋나면 [상황별 복구 절차](#rails와-traccar의-자원이-어긋날-때)를 따른다.
 
 입력할 값을 미리 표로 만들어 두면 실수가 준다:
 
@@ -479,6 +479,13 @@ bin/kamal app boot                    # db:prepare가 빈 DB 4개를 만든다(�
 | 정류장 | 이름, 위도, 경도 |
 | 노선 | 이름, 정류장 순서 목록 |
 | 차량 | 번호판, 차량 번호(선택), 배정 노선 |
+
+### Rails와 Traccar의 자원이 어긋날 때
+
+외부 HTTP 요청은 Rails에서 롤백할 수 없다. 정류장·노선·차량을 등록하다 실패하면 다시 시도하기 전에 Rails 레코드와 Traccar의 Geofence·그룹·기기를 ID로 대조한다.
+
+- Rails 레코드가 있으면 관리자 화면에서 정류장의 `sync_geofence`, 노선의 `sync_group`, 차량의 `sync_device`를 사용한다. Rails에 저장된 Traccar ID가 이미 삭제된 자원을 가리키면 기존 ID를 대상으로 수정하므로 실패한다. 이 경우 [Traccar 연동 가이드의 복구 절차](../.claude/skills/traccar-sync/SKILL.md#핵심-정책-완전-롤백-traccarregistration)를 확인한다.
+- Traccar에만 자원이 남으면 관리자 재동기화가 실행될 Rails 레코드가 없다. 대응하는 Rails 레코드와 사용 중인 연결이 없음을 확인한 뒤 Traccar 관리 화면에서 해당 자원을 정리한다.
 
 ### 자동화가 필요해지면 (후속 제안)
 
