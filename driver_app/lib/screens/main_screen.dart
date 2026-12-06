@@ -42,9 +42,8 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   void _showErrorIfAny() {
-    if (!mounted) return;
     final message = TrackingController.lastError.value;
-    if (message == null) return;
+    if (message == null || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
