@@ -101,7 +101,15 @@ bin/rails "demo:drive[1번]"  # 시뮬레이터 (docker compose exec 없이 바�
 
 Traccar만 따로 다루는 명령은 `bin/traccar [up|down|status|logs|reset]`이다. `reset`은 Traccar 데이터를 지우고 Rails의 `traccar_*_id`를 비운 뒤 새로 기동한다. 그 뒤 `bin/rails traccar:sync`로 노선·정류장·차량을 Traccar에 다시 등록한다(운영에서는 실행되지 않는다).
 
-> 이 방식의 컨테이너 기동·종료와 `demo:drive` 이벤트 도착은 실제 Docker에서 끝까지 확인하지 않았다. 막히면 `bin/traccar status`와 `bin/traccar logs`부터 본다.
+### 로컬 검증 기록
+
+2026-12-05에 macOS(Apple Silicon), Colima 0.10.1의 Docker, Traccar 6.14.4에서 확인했다. Ruby 4.0.10을 사용했다.
+
+1. `bin/dev`로 Rails와 Traccar를 기동한 뒤 `bin/rails demo:seed`를 실행했다.
+2. `bin/rails "demo:drive[1번]"`을 실행해 운행(`trips`) 한 건이 열리고 닫혔으며, 네 정류장의 진입·이탈 이벤트가 방문 기록(`stop_visits`)에 반영됐다.
+3. `Ctrl+C`로 `bin/dev`를 종료해 Rails 서버가 내려가고 `where-is-my-bus-traccar` 컨테이너가 제거되는 것을 확인했다.
+
+남은 검증은 [개선 목록 34번](future-improvements.md#34-bindev에서-traccar-함께-실행)에 정리했다. 기동에 실패하거나 이벤트가 도착하지 않으면 `bin/traccar status`와 `bin/traccar logs`부터 확인한다.
 
 ## 초기화
 
