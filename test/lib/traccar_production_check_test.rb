@@ -97,6 +97,13 @@ class TraccarProductionCheckTest < ActiveSupport::TestCase
     end
   end
 
+  test "스킴이나 앞뒤 여백과 상관없이 실제 개발 호스트는 거부한다" do
+    urls = [ "localhost:8082", "127.0.0.1:5055", "dev-box.iptime.org:8082", " http://localhost:8082\n" ]
+    urls.each do |url|
+      assert_equal [ "api_base_url가 개발 서버를 가리킴(#{url})" ], problems(env: VALID_ENV.merge("TRACCAR_API_BASE_URL" => url))
+    end
+  end
+
   test "운영 주소는 거부하지 않는다" do
     api_base_urls = %w[http://where-is-my-bus-traccar:8082 https://traccar.example.org]
     # 첫 배포의 평문 5055와 HTTPS 전환 뒤 서브도메인. HTTPS를 필수로 바꾸면 평문 항목을 이 목록에서 뺀다.

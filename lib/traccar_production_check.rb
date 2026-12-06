@@ -1,8 +1,8 @@
+require "uri"
+
 # 운영 부팅 때 Traccar 설정이 비어 있거나 개발용이 아닌지 검사한다 (config/initializers/traccar_production_check.rb).
 # 값을 빠뜨리면 앱은 /up 200으로 정상처럼 뜨는데 이벤트 수신이 전부 401이 되고 운전자 앱 등록이 깨지며, 공개된 개발 토큰(dev-traccar-*)이
 # 운영에 쓰일 수 있다. 부팅을 막아 배포 때 드러내려는 검사다. 값의 모양만 보며(연결 여부는 보지 않는다) 한계와 이유는 docs/deployment.md "부팅 검사".
-require "uri"
-
 class TraccarProductionCheck
   DEV_HOSTS = /(?:\A|\.)(?:iptime\.org|localhost)\z|\A127\.0\.0\.1\z/i
 
@@ -30,7 +30,9 @@ class TraccarProductionCheck
   end
 
   def self.development_host?(url)
-    URI.parse(url.to_s).hostname.to_s.delete_suffix(".").match?(DEV_HOSTS)
+    address = url.to_s.strip
+    address = "//#{address}" unless address.start_with?("//") || address.match?(%r{\A[a-z][a-z0-9+.-]*://}i)
+    URI.parse(address).hostname.to_s.delete_suffix(".").match?(DEV_HOSTS)
   rescue URI::InvalidURIError
     false
   end
