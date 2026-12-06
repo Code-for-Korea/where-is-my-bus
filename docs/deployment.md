@@ -411,12 +411,12 @@ sqlite3 /tmp/restore/production.sqlite3 "select count(*) from users;"
 등록·수정·삭제가 실패하거나 Traccar에서 자원을 직접 지워 양쪽 데이터가 어긋났을 때 적용한다. 다시 시도하기 전에 Rails 레코드와 Traccar의 Geofence·그룹·기기를 ID로 대조한다.
 
 - **양쪽에 같은 자원이 있고 정보만 다르면** 관리자 상세 화면의 **재동기화**를 사용한다(정류장 `sync_geofence`, 노선 `sync_group`, 차량 `sync_device`).
-- **Rails에 레코드가 있고 Traccar 자원이 삭제됐으면** 저장된 ID로 보내는 수정 요청은 [성공으로 응답할 수 있다](traccar-integration.md#알아둘-동작-실측). Traccar 관리 화면에서 자원이 실제로 삭제됐는지 확인한다. [운영 콘솔](#이후-배포롤백)에서 해당 레코드의 `traccar_geofence_id`, `traccar_group_id`, `traccar_device_id` 중 사라진 자원의 ID만 비운다. 상세 화면에서 다시 동기화하고 새 ID를 확인한다.
+- **Rails에 레코드가 있고 Traccar 자원이 삭제됐으면** 저장된 ID로 보내는 수정 요청은 [성공으로 응답할 수 있다](traccar-integration.md#자원-복구-응답-실측). Traccar 서비스 토큰으로 저장한 ID를 직접 조회한다(`GET /api/groups/{id}`, `GET /api/geofences/{id}`, `GET /api/devices/{id}`). HTTP 404로 자원이 없음을 확인한 경우에만 다음 단계로 진행한다. [운영 콘솔](#이후-배포롤백)에서 해당 레코드의 `traccar_geofence_id`, `traccar_group_id`, `traccar_device_id` 중 사라진 자원의 ID만 비운다. 상세 화면에서 다시 동기화하고 새 ID를 확인한다.
 - **여러 자원이 빠졌으면** 그룹과 Geofence를 먼저 복구하고 차량을 다시 동기화한 뒤 정류장 연결을 복구한다.
 - **그룹을 다시 만들었으면** 그 노선에 배정된 차량을 각각 재동기화해 기기를 새 그룹으로 옮긴다. 그룹만 빠졌던 경우에도 이 단계가 필요하다.
 - **기기 재생성 후 노선 배정에 실패했으면** Traccar에 같은 `uniqueId`의 기기만 남을 수 있다. Traccar 기기 ID를 Rails 차량의 `traccar_device_id`와 대조하고 재시도 과정에서 생긴 미연결 기기라면 아래 정리 절차를 거친 뒤 차량을 다시 동기화한다.
-- **Geofence나 그룹을 다시 만들었거나 둘 사이의 연결이 빠졌으면** 운영 콘솔에서 영향받은 기존 `RouteStop` 각각에 대해 `TraccarRouteStopLink.link(route_stop)`를 호출하고 결과의 `failure?`와 `error`를 확인한다. 그룹을 다시 만들었으면 해당 노선의 모든 정류장, Geofence를 다시 만들었으면 해당 정류장이 속한 모든 노선이 대상이다. [이미 연결된 쌍도 다시 연결할 수 있다](traccar-integration.md#알아둘-동작-실측).
-- **Traccar에만 자원이 남으면** Traccar 내부 ID를 기준으로 Rails의 `traccar_*_id`와 대조한다. 그 ID를 가리키는 Rails 레코드와 사용 중인 연결이 없음을 확인한 뒤 Traccar 관리 화면에서 해당 자원을 정리한다.
+- **Geofence나 그룹을 다시 만들었거나 둘 사이의 연결이 빠졌으면** 운영 콘솔에서 영향받은 기존 `RouteStop` 각각에 대해 `TraccarRouteStopLink.link(route_stop)`를 호출하고 결과의 `failure?`와 `error`를 확인한다. 그룹을 다시 만들었으면 해당 노선의 모든 정류장, Geofence를 다시 만들었으면 해당 정류장이 속한 모든 노선이 대상이다. [이미 연결된 쌍도 다시 연결할 수 있다](traccar-integration.md#자원-복구-응답-실측).
+- **Traccar에만 자원이 남으면** Traccar API에서 내부 ID로 직접 조회한 자원을 Rails의 `traccar_*_id`와 대조한다. 그 ID를 가리키는 Rails 레코드와 사용 중인 연결이 없으면 해당 ID의 Traccar 자원을 정리한다.
 
 ## 운영 데이터 초기화와 초기 데이터 입력 (제안)
 
