@@ -411,7 +411,7 @@ sqlite3 /tmp/restore/production.sqlite3 "select count(*) from users;"
 등록·수정·삭제가 실패하거나 Traccar에서 자원을 직접 지워 양쪽 데이터가 어긋났을 때 적용한다. 다시 시도하기 전에 Rails 레코드와 Traccar의 Geofence·그룹·기기를 ID로 대조한다.
 
 - **양쪽에 같은 자원이 있고 정보만 다르면** 관리자 상세 화면의 **재동기화**를 사용한다(정류장 `sync_geofence`, 노선 `sync_group`, 차량 `sync_device`).
-- **Rails에 레코드가 있고 Traccar 자원이 삭제됐으면** 저장된 ID로 보내는 수정 요청은 [성공으로 응답할 수 있다](traccar-integration.md#자원-복구-응답-실측). Traccar 서비스 토큰으로 저장한 ID를 직접 조회한다(`GET /api/groups/{id}`, `GET /api/geofences/{id}`, `GET /api/devices/{id}`). HTTP 404로 자원이 없음을 확인한 경우에만 다음 단계로 진행한다. [복구 명령](#저장된-id-정정과-정류장-연결)의 예처럼 해당 레코드의 `traccar_geofence_id`, `traccar_group_id`, `traccar_device_id` 중 사라진 자원의 ID만 비운다. 상세 화면에서 다시 동기화하고 새 ID를 확인한다.
+- **Rails에 레코드가 있고 Traccar 자원이 삭제됐으면** 저장된 ID로 보내는 수정 요청은 [성공으로 응답할 수 있다](traccar-integration.md#자원-복구-응답-실측). Traccar 서비스 토큰으로 저장한 ID를 직접 조회한다(`GET /api/groups/{id}`, `GET /api/geofences/{id}`, `GET /api/devices/{id}`). HTTP 404로 자원이 없음을 확인한 경우에만 다음 단계로 진행한다. [복구 명령](#저장된-id-정정과-정류장-연결)의 예처럼 해당 레코드의 `traccar_geofence_id`, `traccar_group_id`, `traccar_device_id` 중 사라진 자원의 ID만 비운다. 유지할 레코드는 상세 화면에서 다시 동기화해 새 ID를 확인한다. 원래 삭제하려던 레코드는 관리자 화면에서 삭제를 다시 시도한다. ID가 비어 있으면 Traccar에 삭제를 다시 요청하지 않는다.
 - **여러 자원이 빠졌으면** 그룹과 Geofence를 먼저 복구하고 차량을 다시 동기화한 뒤 정류장 연결을 복구한다.
 - **그룹을 다시 만들었으면** 그 노선에 배정된 차량을 각각 재동기화해 기기를 새 그룹으로 옮긴다. 그룹만 빠졌던 경우에도 이 단계가 필요하다.
 - **기기를 다시 만드는 재동기화가 실패했으면** Traccar에 생성 요청이 반영된 뒤 응답 수신·처리, Rails 저장 또는 노선 배정에서 실패해 같은 `uniqueId`의 기기만 남을 수 있다. 재동기화에서 `POST /api/devices`가 다시 실패하면 관리자 화면의 오류에서 HTTP 상태 코드를 확인한다. 오류에는 응답 본문이 포함되지 않으므로, 아래 목록을 조회해 Rails 차량의 `traccar_unique_id`와 일치하는 기기의 내부 `id`가 있는지 확인한다. 아래 **Traccar에만 자원이 남으면** 항목과 [연결 확인](#삭제-전-연결-확인)에 따라 이 작업에서 생긴 미연결 기기임을 확인한 경우에만 삭제한 뒤 차량을 다시 동기화한다.
@@ -447,7 +447,7 @@ bin/kamal app exec --reuse "bin/rails runner 'key = Bus.find(%q{RAILS_BUS_ID}).t
 bin/kamal app exec --reuse "bin/rails runner 'pairs = { geofences: Stop, groups: Route, devices: Bus }; pairs.each { |resource, model| response = TraccarDeviceSync.send(:request, :get, %Q{/api/#{resource}?all=true}); puts [resource, model.count, JSON.parse(response.body).size].join(%q{ / }) }'"
 ```
 
-위 복구 절차에서 사용 중인 연결과 Rails 레코드가 없음을 확인한 기기는 다음과 같이 정리한다. `TRACCAR_DEVICE_ID`에는 직접 조회해 확인한 내부 기기 ID를 넣는다.
+위 복구 절차에서 사용 중인 연결과 해당 Traccar ID를 저장한 Rails 레코드가 없음을 확인한 기기는 다음과 같이 정리한다. `TRACCAR_DEVICE_ID`에는 직접 조회해 확인한 내부 기기 ID를 넣는다.
 
 ```bash
 bin/kamal app exec --reuse "bin/rails runner 'puts TraccarDeviceSync.send(:request, :delete, %q{/api/devices/TRACCAR_DEVICE_ID}).code'"
