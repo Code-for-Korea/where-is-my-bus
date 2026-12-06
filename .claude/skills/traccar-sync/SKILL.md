@@ -106,4 +106,4 @@ bin/rails test                   # 전체 (262건 기준)
 ## 열린 질문
 
 - 운전자가 종료를 누르지 않으면 Trip이 계속 열린다 — 자동 종료 기준 미정(`docs/policy-draft.md`, `docs/future-improvements.md` 3번).
-- 운행 시작 전에 Traccar가 차량을 이미 첫 정류장 영역 안으로 보고 있으면 새 진입 이벤트가 없어서 첫 이탈이 `no_open_visit`으로 무시될 수 있다(`docs/future-improvements.md` 20번).
+- 첫 정류장의 진입 이벤트가 오지 않거나 `before_trip_start`로 무시되면 첫 이탈은 `no_open_visit`이 된다(`docs/future-improvements.md` 20번).
