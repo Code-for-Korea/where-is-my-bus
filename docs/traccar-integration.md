@@ -81,10 +81,23 @@ Rails 쪽 접속 정보는 환경변수가 credentials보다 우선한다.
 
 ## 알아둘 동작 (실측)
 
-- 위치 시각이 직전 위치보다 과거면 Traccar는 이벤트를 만들지 않는다.
 - 같은 쌍을 `POST /api/permissions`로 다시 연결해도 오류가 아니다. `DELETE /api/permissions`는 JSON 본문으로 해제한다.
 - 서비스 토큰 계정은 목록 API(`GET /api/devices` 등)가 비어 있다. ID로 직접 조회하는 호출만 동작한다.
 - 이벤트 페이로드의 필드 구성은 `docs/design-event-driven-rewrite.md` 6절.
+
+### 늦게 도착한 위치의 지오펜스 이벤트
+
+2026-12-06에 호스트 Rails와 `bin/traccar up`으로 기동한 Traccar 6.14.4에서 확인했다. [이 버전의 위치 버퍼 기본값](https://github.com/traccar/traccar/blob/v6.14.4/src/main/java/org/traccar/config/Keys.java#L315-L322)은 `server.buffering.threshold` 3,000ms이며, 로컬 설정에서 값을 바꾸지 않았다.
+
+`bin/rails demo:seed`로 만든 1번 차량으로 운행을 시작하고, OsmAnd 포트(`5055`)에 고성터미널 영역 밖(`t₀`), 안(`t₁ = t₀ + 1초`), 밖(`t₂ = t₀ + 2초`)을 나타내는 위치 세 건을 POST했다. 각 경우에 새 운행을 시작했다. 모든 위치 요청은 HTTP 200을 받았다.
+
+| 위치가 도착한 순서 | Traccar 이벤트 보고서 | Rails로 온 이벤트 | Rails 방문 기록 |
+|---|---|---:|---:|
+| `t₀ → t₁ → t₂` (약 1초 간격) | 진입 1건, 이탈 1건 | 2건 | 진입·이탈이 모두 기록된 방문 1건 |
+| `t₀ → t₂ → t₁` (약 1초 간격) | 진입 1건, 이탈 1건 | 2건 | 진입·이탈이 모두 기록된 방문 1건 |
+| `t₀ → t₂`, 7초 뒤 `t₁` | 0건 | 0건 | 0건 |
+
+짧게 늦은 `t₁`은 `t₂`보다 먼저 처리됐다. `t₂`가 처리된 뒤 도착한 `t₁`은 Traccar 위치 로그에 남았지만, 이벤트 보고서와 Rails 로그에는 진입·이탈이 없었다. 이벤트 보고서(`GET /api/reports/events`)와 Rails의 `stop_visits`를 마지막 위치 전송 후 5초 이상 지나 확인했다. 실기기의 오프라인 큐나 서버 재시작은 이 실험의 범위에 포함하지 않았다.
 
 ## 보안
 
