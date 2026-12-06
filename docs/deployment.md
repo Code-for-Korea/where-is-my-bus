@@ -219,7 +219,7 @@ bin/kamal app logs         # 부팅 로그
 **무엇을 하나.** 운영 모드로 부팅할 때(`config/initializers/traccar_production_check.rb`) `TraccarProductionCheck.problems`가 Traccar 설정 네 가지(`TRACCAR_API_BASE_URL`, `TRACCAR_API_TOKEN`, `TRACCAR_INGEST_TOKEN`, `TRACCAR_SERVER_URL`)를 본다. 환경변수가 우선이고 없으면 credentials를 본다. 문제가 있으면 `운영 Traccar 설정 오류: <항목 목록>`으로 부팅을 막는다. 거부하는 것은 다음이다.
 - 비었거나 공백뿐인 값(`api_token 없음`처럼 이름을 알려 준다)
 - `dev-`로 시작하는 토큰(`api_token가 개발용 값(dev-...)`). 로컬 데모 토큰 `dev-traccar-*`는 공개 저장소에 있다.
-- 개발 서버 주소: URL에 `iptime.org`, `localhost`, `127.0.0.1`이 들어 있는 경우(대소문자 무시, `api_base_url가 개발 서버를 가리킴(<주소>)`)
+- 개발 서버 주소: URL의 호스트가 `iptime.org`, `localhost` 또는 그 하위 호스트이거나, `127.0.0.1`인 경우(대소문자와 끝의 점 무시). 경로나 쿼리에 같은 문자열이 있어도 호스트 판정에는 쓰지 않는다. 앞뒤 공백은 제거하고 스킴이 생략된 호스트도 확인한다. 호스트를 읽을 수 없으면 이전 문자열 검사를 적용한다. 로그에는 `api_base_url가 개발 서버를 가리킴(<주소>)`처럼 표시한다.
 
 **왜 필요한가.** 이 검사가 없으면 값을 빠뜨린 배포가 **정상처럼 떠서** 나중에 따로따로 깨진다(모두 코드로 확인함).
 - `TRACCAR_INGEST_TOKEN`이 비면 이벤트 수신(`traccar_events_controller.rb`)이 모든 요청을 401로 거절한다. 앱은 `/up` 200으로 멀쩡해 보이는데 Traccar만 재시도를 계속하고 도착 정보가 조용히 비게 된다.
@@ -241,8 +241,7 @@ bin/kamal app logs         # 부팅 로그
 | 이 부팅 검사 | 실제로 컨테이너가 받은 최종 값 | 아래 한계 |
 
 **알려진 한계(모두 직접 확인함).** 이 검사는 값의 *모양*만 본다.
-- **오탐**: 호스트 이름이 아니라 URL 문자열 전체에서 찾는다. `https://localhost-bus.codefor.kr`처럼 이름 일부이거나 `?from=iptime.org`처럼 경로에 들어 있어도 "개발 서버"로 거부한다. 지금 쓰는 주소(`where-is-my-bus.codefor.kr`, `where-is-my-bus-traccar`, `traccar.where-is-my-bus.codefor.kr`)에는 해당 없다.
-- **놓치는 것**: 오타 난 호스트(`where-is-my-bus-traccr`), URL이 아닌 값(`not a url`), 스킴 없는 주소(`where-is-my-bus.codefor.kr:5055`), 대문자 `DEV-`, 서로 같은 두 토큰, 너무 짧은 토큰은 모두 통과한다. 연결이 되는지와 Traccar 쪽 토큰과 같은지는 보지 못하므로 **첫 배포 후 확인**(`docs/traccar-accessory.md`)으로 확인한다.
+- **놓치는 것**: 오타 난 호스트(`where-is-my-bus-traccr`), 일부 형식이 잘못된 주소(`not a url`, `http//localhost:8082`), 운영 호스트에 스킴을 빠뜨린 주소(`where-is-my-bus.codefor.kr:5055`), 대문자 `DEV-`, 서로 같은 두 토큰, 너무 짧은 토큰은 모두 통과한다. 연결이 되는지와 Traccar 쪽 토큰과 같은지는 보지 못하므로 **첫 배포 후 확인**(`docs/traccar-accessory.md`)으로 확인한다.
 - `iptime.org`는 옛 `credentials.yml.enc`가 이미지에 들어가던 시절의 대비다. 지금은 `.dockerignore`가 그 파일을 막고 운영은 `production.yml.enc`를 쓰므로 주된 용도가 아니다.
 - **HTTPS 전환 때**: 지금은 평문 `http://` 위치 수신 주소를 통과시킨다(임시, 테스트 "운영 주소는 거부하지 않는다"에 그렇게 적혀 있다). 전환 뒤에는 `http://` 위치 수신 주소를 거부하도록 규칙을 추가하고 그 테스트에서 평문 항목을 뺀다(`docs/future-improvements.md` 32번).
 
