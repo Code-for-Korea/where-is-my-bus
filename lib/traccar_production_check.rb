@@ -6,6 +6,8 @@ require "uri"
 class TraccarProductionCheck
   DEV_HOSTS = /(?:\A|\.)(?:iptime\.org|localhost)\z|\A127\.0\.0\.1\z/i
 
+  LEGACY_DEV_ADDRESS = /iptime\.org|localhost|127\.0\.0\.1/i
+
   # 설정 이름 => [환경변수, credentials 키]. 조회 순서는 코드가 쓰는 것과 같다(환경변수 우선).
   SETTINGS = {
     api_base_url: [ "TRACCAR_API_BASE_URL", :api_base_url ],
@@ -31,10 +33,17 @@ class TraccarProductionCheck
 
   def self.development_host?(url)
     address = url.to_s.strip
-    address = "//#{address}" unless address.start_with?("//") || address.match?(%r{\A[a-z][a-z0-9+.-]*://}i)
-    URI.parse(address).hostname.to_s.delete_suffix(".").match?(DEV_HOSTS)
+    candidate = if address.start_with?("//") || address.match?(%r{\A[a-z][a-z0-9+.-]*:/}i)
+      address
+    else
+      "//#{address}"
+    end
+    host = URI.parse(candidate).hostname
+    return host.delete_suffix(".").match?(DEV_HOSTS) if host
+
+    address.match?(LEGACY_DEV_ADDRESS)
   rescue URI::InvalidURIError
-    false
+    address.match?(LEGACY_DEV_ADDRESS)
   end
   private_class_method :development_host?
 end

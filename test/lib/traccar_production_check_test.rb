@@ -126,6 +126,13 @@ class TraccarProductionCheckTest < ActiveSupport::TestCase
     end
   end
 
+  test "형식이 깨져 호스트를 읽을 수 없는 개발 주소도 기존대로 거부한다" do
+    urls = [ "http://localhost:8082/a b", "localhost:abc", "http:localhost:8082", "http:/localhost:8082" ]
+    urls.each do |url|
+      assert_equal [ "api_base_url가 개발 서버를 가리킴(#{url})" ], problems(env: VALID_ENV.merge("TRACCAR_API_BASE_URL" => url))
+    end
+  end
+
   test "파싱할 수 없는 주소가 있어도 다른 설정 문제를 보고한다" do
     env = VALID_ENV.except("TRACCAR_INGEST_TOKEN").merge("TRACCAR_SERVER_URL" => "not a url")
 
