@@ -46,7 +46,8 @@ module Admin
       redirect_to admin_bus_path(@bus), notice: "PIN이 재발급되었습니다. 운전자에게 새 PIN을 전달해주세요."
     end
 
-    # 삭제된 Traccar 기기를 복구할 때는 운영 문서의 복구 절차를 따른다.
+    # Traccar 기기를 Rails 값으로 다시 맞춘다.
+    # 자원이 삭제됐으면 docs/deployment.md "Rails와 Traccar의 자원이 어긋날 때"를 따른다.
     def sync_device
       result = BusRegistration.update(@bus, {})
       if result.success?
