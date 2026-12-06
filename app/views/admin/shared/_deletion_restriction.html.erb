@@ -1,0 +1,12 @@
+<% reasons = record.class.reflect_on_all_associations(:has_many).filter_map do |association|
+     next unless association.options[:dependent] == :restrict_with_error
+     next unless record.public_send(association.name).exists?
+
+     record.class.human_attribute_name(association.name)
+   end %>
+
+<% if reasons.any? %>
+  <p class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800" data-role="deletion-restriction">
+    삭제할 수 없습니다. 남아 있는 항목은 <%= reasons.join(", ") %>입니다.
+  </p>
+<% end %>
