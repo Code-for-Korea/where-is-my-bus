@@ -46,7 +46,7 @@ module Admin
       redirect_to admin_bus_path(@bus), notice: "PIN이 재발급되었습니다. 운전자에게 새 PIN을 전달해주세요."
     end
 
-    # 드리프트(Traccar 콘솔에서 device를 수동 삭제 등) 복구용 재동기화.
+    # 삭제된 Traccar 기기를 복구할 때는 운영 문서의 복구 절차를 따른다.
     def sync_device
       result = BusRegistration.update(@bus, {})
       if result.success?

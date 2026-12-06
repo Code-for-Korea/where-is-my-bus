@@ -485,7 +485,8 @@ bin/kamal app boot                    # db:prepare가 빈 DB 4개를 만든다(�
 외부 HTTP 요청은 Rails에서 롤백할 수 없다. 정류장·노선·차량을 등록하다 실패하면 다시 시도하기 전에 Rails 레코드와 Traccar의 Geofence·그룹·기기를 ID로 대조한다.
 
 - **양쪽에 자원이 있으면** 관리자 상세 화면의 **재동기화**를 사용한다(정류장 `sync_geofence`, 노선 `sync_group`, 차량 `sync_device`).
-- **Rails에 레코드가 있고 Traccar 자원이 삭제됐으면** 저장된 ID로 수정 요청이 나가므로 재동기화가 실패한다. 자원이 실제로 삭제됐는지 확인한 뒤, [운영 콘솔](#이후-배포롤백)에서 해당 레코드의 `traccar_geofence_id`, `traccar_group_id`, `traccar_device_id` 중 사라진 자원의 ID만 비운다. 상세 화면에서 다시 동기화하고 새 ID를 확인한다.
+- **Rails에 레코드가 있고 Traccar 자원이 삭제됐으면** 저장된 ID로 수정 요청을 보내더라도 Traccar 6.14.4는 성공으로 응답할 수 있다. 재동기화 메시지와 별개로 Traccar 관리 화면에서 ID가 실제로 존재하는지 확인한다. 자원이 실제로 삭제됐는지 확인한 뒤, [운영 콘솔](#이후-배포롤백)에서 해당 레코드의 `traccar_geofence_id`, `traccar_group_id`, `traccar_device_id` 중 사라진 자원의 ID만 비운다. 상세 화면에서 다시 동기화하고 새 ID를 확인한다.
+- **여러 자원이 빠졌으면** 그룹과 Geofence를 먼저 복구한 뒤 차량을 다시 동기화하고 마지막으로 정류장 연결을 복구한다. 기기 재생성 후 노선 배정에 실패하면 Traccar에 같은 `uniqueId`의 기기만 남을 수 있다. 이 경우 아래 Traccar 단독 자원 확인 절차를 따른다.
 - **Geofence나 그룹을 다시 만들었거나 둘 사이의 기존 연결이 빠졌으면** 운영 콘솔에서 해당 연결의 기존 `RouteStop`을 찾아 `TraccarRouteStopLink.link(route_stop)`를 호출해 복원한다. 연결이 빠진 항목에만 실행하고 결과의 `failure?`와 `error`를 확인한다. 그룹을 다시 만들었다면 배정된 차량 각각도 재동기화해 기기를 새 그룹으로 옮긴다.
 - **Traccar에만 자원이 남으면** 관리자 재동기화가 실행될 Rails 레코드가 없다. 대응하는 Rails 레코드와 사용 중인 연결이 없음을 확인한 뒤 Traccar 관리 화면에서 해당 자원을 정리한다.
 

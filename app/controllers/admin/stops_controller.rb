@@ -40,7 +40,7 @@ module Admin
       end
     end
 
-    # 드리프트(Traccar 콘솔에서 geofence를 수동 삭제 등) 복구용 재동기화.
+    # 삭제된 Geofence를 복구할 때는 운영 문서의 복구 절차를 따른다.
     def sync_geofence
       result = StopRegistration.update(@stop, {})
       if result.success?
