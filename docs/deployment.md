@@ -71,7 +71,7 @@ Host web01.where-is-my-bus
 - `deploy.yml`의 `servers.web.hosts`와 `accessories.traccar.host`에 같은 서버를 적는다.
 
 ### 2. 호스트 데이터 디렉터리
-`storage/`에는 SQLite 4개(`production`, `production_cache`, `production_queue`, `production_cable`)와 Active Storage 파일이, `traccar/`에는 Traccar의 H2 DB가 쌓인다. 컨테이너는 uid 1000(`rails`)으로 돌기 때문에 권한이 필요하다. **빼먹으면 `db:prepare`가 실패해 컨테이너가 뜨지 않는다.**
+`storage/`에는 SQLite 4개(`production`, `production_cache`, `production_queue`, `production_cable`)가, `traccar/`에는 Traccar의 H2 DB가 쌓인다. 컨테이너는 uid 1000(`rails`)으로 돌기 때문에 권한이 필요하다. **빼먹으면 `db:prepare`가 실패해 컨테이너가 뜨지 않는다.**
 
 ```bash
 sudo mkdir -p /var/lib/where-is-my-bus/storage /var/lib/where-is-my-bus/traccar
@@ -329,14 +329,9 @@ bin/kamal app exec --interactive --reuse "env TRACCAR_ADMIN_EMAIL=<이메일> bi
 - 레이어별 압축 크기는 제거 전에 쟀다(MB): 기반 Debian 29, Ruby 47, `apt` 패키지 39, gem 78, 앱 26. 제거 후에는 합계만 다시 쟀다. 레지스트리가 실제로 계산하는 값은 재지 못했다(위는 `gzip -6` 추정이라 오차가 있다).
 - **GitHub 비공개 패키지 무료 한도(GitHub Free: 저장 500MB, 전송 월 1GB)와 비교**: 첫 push 약 185MB는 저장 한도의 37%다. 모든 버전을 남기면 코드만 바꾼 배포 약 12회에서 500MB에 닿는다(`(500−185)/26`). 전송은 서버가 첫 pull 약 185MB + 배포마다 약 26MB를 받으므로 월 1GB로 배포 약 30회다. **단 이 한도는 비공개 패키지에만 해당한다.** 공개 패키지는 무료이고 컨테이너 레지스트리의 저장·대역폭은 문서상 "현재 무료"다(변경 시 최소 1개월 전 공지). 한도가 *압축 크기*로 계산되는지는 문서에서 확인하지 못했다. 압축 전 크기(501MB)로 센다면 한도(500MB)에 딱 닿는다.
 - Kamal은 레지스트리의 옛 버전을 지우지 않는다. 오래된 태그 정리는 따로 해야 한다(GitHub 패키지 화면).
-- **`image_processing` gem과 `libvips`는 제거했다.** 앱은 첨부 파일과 이미지 변환을 쓰지 않는다(`has_one_attached`, `variant`, Active Storage 테이블 모두 없음). `Gemfile`, `Gemfile.lock`(`image_processing`, `mini_magick`, `ruby-vips`, `ruby-vips`만 쓰던 `ffi`), `Dockerfile`·`Dockerfile.dev`에서 뺐고, 빼면 부팅 때 나오는 경고를 `config.active_storage.variant_processor = :disabled`로 껐다. 이미지가 부팅해 `/up`과 주요 경로가 200이고 경고가 없다. 이미지 변환을 쓰게 되면 gem을 다시 넣고 이 줄을 지운다.
-- **나중에 이미지 변환(첨부 이미지의 크기 조절 등)이 필요해지면 gem과 라이브러리를 다시 추가해야 한다.** gem만 또는 `libvips`만 되살리면 부팅 때 경고가 난다(`libvips`만 빼고 gem을 두면 `Using vips to process variants requires the libvips library`, gem만 빼고 설정이 없으면 `Generating image variants require the image_processing gem`). 절차(모두 시험하지는 않았다):
-  1. `Gemfile`에 `gem "image_processing", "~> 1.2"`를 넣고 `bundle install`.
-  2. `Dockerfile`의 런타임 `apt-get install` 줄과 빌드 단계 줄, `Dockerfile.dev`에 `libvips`를 다시 넣는다. (이 변경을 되돌리는 것과 같다. 압축 저장 크기가 약 33MB 늘어난다: 약 185MB → 약 219MB, 위 측정.)
-  3. `config/application.rb`의 `config.active_storage.variant_processor = :disabled`와 주석을 지운다.
-  4. Active Storage 테이블이 아직 없으므로 `bin/rails active_storage:install` 후 `bin/rails db:migrate`(시험하지 못함). 업로드 파일은 `config.active_storage.service = :local`이라 컨테이너 안 `storage/`, 곧 호스트 `/var/lib/where-is-my-bus/storage`에 쌓이고 배포로 사라지지 않으며 `bin/backup-storage`가 `files.tar.gz`로 백업한다.
-  5. 이미지를 다시 빌드해 부팅 경고가 없는지 보고, 크기와 메모리(이미지 변환은 메모리를 더 쓸 수 있다, 재지 않았다)를 `t4g.micro`에서 확인한다.
-- Active Storage 엔진 자체는 아직 로드된다(`config/application.rb`의 `require "active_storage/engine"`, 환경별 `config.active_storage.service`). 쓰지 않으므로 걷어낼 수 있다(`future-improvements.md` 31번).
+- **첨부와 이미지 변환을 쓰지 않는다.** 위 이미지 크기는 `image_processing` gem과 `libvips`를 제거했을 때 측정했다. 이후 Active Storage와 이를 간접 로드하던 Action Mailbox·Action Text의 엔진 설정도 제거했다(`future-improvements.md` 31번).
+- **첨부를 추가할 때**는 `config/application.rb`에 `require "active_storage/engine"`을 추가하고, `config/storage.yml`과 환경별 `config.active_storage.service`를 설정한다. 테이블은 `bin/rails active_storage:install`과 `bin/rails db:migrate`로 만든다. `:local` 저장소를 컨테이너의 `storage/`에 두면 기존 호스트 볼륨과 `bin/backup-storage`의 일반 파일 백업을 쓸 수 있다. 이미지 변환 없이 첨부만 사용한다면 `config.active_storage.variant_processor = :disabled`도 지정한다.
+- **이미지 변환도 필요하면** `Gemfile`에 `image_processing`을 추가하고, `Dockerfile`과 `Dockerfile.dev`에 `libvips`를 다시 설치한다. 첨부만 쓰면서 `config.active_storage.variant_processor = :disabled`를 지정했다면 그 설정을 제거한다. 빌드 후 부팅 경고와 이미지 크기·메모리를 확인한다.
 - **로컬에서 `/`로 요청하면 403이 나온다.** 운영 모드는 `config.hosts`가 `where-is-my-bus.codefor.kr`와 `rails-app`만 허용하기 때문이다(`Host`를 도메인으로 주면 200). 로컬 컨테이너 시험에서는 `curl -H 'Host: where-is-my-bus.codefor.kr' ...`로 한다.
 
 ## 이후 배포·롤백
@@ -353,13 +348,13 @@ bin/kamal app exec --interactive --reuse "bin/rails console"
 
 데이터는 컨테이너 밖 `/var/lib/where-is-my-bus/storage`에 있어 컨테이너를 지우거나 이미지를 바꿔도 남는다.
 
-실행 중인 SQLite 파일을 `cp`하면 쓰는 도중에 복사돼 깨질 수 있다. **서버에서 `bin/backup-storage`를 쓴다.** `sqlite3 .backup`으로 일관된 스냅샷을 만들고 무결성 검사 후 gzip한다. SQLite 외 파일(Active Storage)은 `files.tar.gz`로 묶는다.
+실행 중인 SQLite 파일을 `cp`하면 쓰는 도중에 복사돼 깨질 수 있다. **서버에서 `bin/backup-storage`를 쓴다.** `sqlite3 .backup`으로 일관된 스냅샷을 만들고 무결성 검사 후 gzip한다. SQLite 밖에 일반 파일이 있으면 `files.tar.gz`로 묶는다.
 
 ### 저장 위치 요약 (web01, 2026-11-12 기준)
 
 | 구분 | 경로 |
 |---|---|
-| 원본 — Rails | `/var/lib/where-is-my-bus/storage/` (SQLite 4개 + Active Storage 파일) |
+| 원본 — Rails | `/var/lib/where-is-my-bus/storage/` (SQLite 4개) |
 | 원본 — Traccar H2 | `/var/lib/where-is-my-bus/traccar/` (`database.mv.db`) |
 | 백업 | `/var/backups/where-is-my-bus/` — SQLite는 `20261112-221631/` 같은 시각 디렉터리, Traccar는 `traccar-20261112-224103-traccar-traccar-6.14.4.tar.gz` 같은 단일 파일 |
 | 스크립트 | `/opt/where-is-my-bus/backup-storage`, `/opt/where-is-my-bus/backup-traccar` |

@@ -101,7 +101,7 @@ Rails와 Traccar를 한 서버에 Kamal(`config/deploy.yml`)로 배포한다. Tr
 6. **`deviceId`가 사실상 비밀번호** — 운행 시작·종료 API는 이것만으로 인증한다. 첫 배포는 이 값이 평문 5055로 오가므로 HTTPS 전환이 필수다. 기기별 토큰은 후속 과제(`docs/future-improvements.md` 2번).
 7. **운전자가 종료를 누르지 않으면 Trip이 계속 열린다** — 자동 종료 기준은 미정(`docs/policy-draft.md`).
 8. **첫 가입자가 자동 operator** — `User#assign_operator_if_first_user`가 `User.count.zero?`로 판정하므로 동시 가입 race가 있고 DB 제약이 없다. 가입 폼은 role을 받지 않는다.
-9. **이미지 변환 없음** — `image_processing` gem과 `libvips`는 쓰지 않아 제거했고(`config.active_storage.variant_processor = :disabled`), 첨부 파일과 Active Storage 테이블도 없다. 이미지 변환이나 첨부가 필요해지면 gem, Dockerfile의 `libvips`, 이 설정, 테이블을 함께 되돌려야 한다(`docs/deployment.md` "이미지 크기와 레지스트리 무료 한도").
+9. **첨부 파일과 이미지 변환 없음** — Active Storage 엔진과 테이블, `image_processing` gem, `libvips`를 쓰지 않는다. 이를 자동으로 로드하는 Action Mailbox·Action Text 엔진도 로드하지 않는다. 첨부 또는 이미지 변환을 추가할 때는 `docs/deployment.md`의 "이미지 크기와 레지스트리 무료 한도"를 참고한다.
 10. **지역(`Region`)** — 정류장은 지역(레벨 ≥ 2)이 필수지만 1단계 배포라 `stops.region_id`는 nullable이고 지역 없는 기존 정류장은 저장된다(NOT NULL은 후속 배포, `docs/deployment.md` "지역(Region) 도입 배포" 5번). 부모 레벨은 자식보다 낮아야 한다(`parent.level < child.level`). 한국 지역은 `bin/rails "regions:import[CSV 경로]"`로 적재하며 새 코드만 추가한다. 데이터 파일은 커밋하지 않고 CSV는 `script/regions/`로 만든다.
 
 ## 코딩 관례
