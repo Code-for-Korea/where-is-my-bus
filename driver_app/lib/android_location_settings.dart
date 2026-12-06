@@ -16,16 +16,16 @@ class AndroidLocationSettings {
     }
   }
 
-  static Future<void> open() async {
-    if (defaultTargetPlatform != TargetPlatform.android) return;
+  static Future<bool> open() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
 
     try {
       await _channel.invokeMethod<void>('open');
+      return true;
     } on MissingPluginException {
-      return;
+      return false;
     } on PlatformException {
-      // 스낵바의 안내에 따라 설정을 직접 열 수 있다.
-      return;
+      return false;
     }
   }
 }

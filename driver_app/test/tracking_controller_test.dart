@@ -13,6 +13,7 @@ import 'package:traccar_client_sdk/traccar_client_sdk.dart';
 import 'package:whereismybusapp/api_client.dart';
 import 'package:whereismybusapp/driver_registration.dart';
 import 'package:whereismybusapp/l10n/app_strings.dart';
+import 'package:whereismybusapp/l10n/language_settings.dart';
 import 'package:whereismybusapp/tracking_controller.dart';
 
 http.Response _json(Object body, [int status = 200]) =>
@@ -128,18 +129,19 @@ void main() {
         return true;
       });
       sdk.failStart = true;
-      String? messageWhenEnding;
+      bool? helpWhenEnding;
       server.end = () {
-        messageWhenEnding = TrackingController.lastError.value;
+        helpWhenEnding = TrackingController.showBackgroundLocationHelp.value;
         return _json({'ended': true});
       };
 
       await TrackingController.toggle();
 
-      expect(messageWhenEnding, AppStrings.backgroundLocationPermissionRequired);
+      expect(helpWhenEnding, isTrue);
       expect(server.count('/integrations/traccar/trips/end'), 1);
       expect(TrackingController.isTracking.value, isFalse);
-      expect(TrackingController.lastError.value, AppStrings.backgroundLocationPermissionRequired);
+      expect(TrackingController.showBackgroundLocationHelp.value, isTrue);
+      expect(TrackingController.lastError.value, isNull);
     });
 
     test('서버에 운행을 시작한 뒤에야 위치 전송을 켠다', () async {
@@ -354,7 +356,9 @@ void main() {
   });
 
   group('서버와 맞추기 (앱을 다시 켰을 때 등)', () {
-    test('서버 운행을 재개하지 못하면 다시 실패할 때도 위치 설정을 안내한다', () async {
+    test('재개 실패 안내는 언어를 바꾼 뒤 정상 재개하면 사라진다', () async {
+      await LanguageSettings.setLanguage(AppLanguage.ko);
+      addTearDown(() => LanguageSettings.setLanguage(null));
       const channel = MethodChannel('driver_app/location_settings');
       final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -364,25 +368,46 @@ void main() {
         expect(call.method, 'needsBackgroundPermission');
         return true;
       });
-      final messages = <String?>[];
-      void recordMessage() => messages.add(TrackingController.lastError.value);
-      TrackingController.lastError.addListener(recordMessage);
-      addTearDown(() => TrackingController.lastError.removeListener(recordMessage));
       server.bus = () async => _json({'busNumber': '1', 'route': {'name': '1번 노선'}, 'activeTrip': _trip});
       sdk.failStart = true;
 
       await TrackingController.syncWithServer();
+      expect(TrackingController.showBackgroundLocationHelp.value, isTrue);
       await TrackingController.syncWithServer();
-
-      final help = AppStrings.backgroundLocationPermissionRequired;
-      expect(messages.where((message) => message == help), hasLength(2));
+      expect(TrackingController.showBackgroundLocationHelp.value, isTrue);
       expect(server.count('/trips/end'), 0);
 
+      await LanguageSettings.setLanguage(AppLanguage.en);
       sdk.failStart = false;
       await TrackingController.syncWithServer();
 
       expect(TrackingController.isTracking.value, isTrue);
+      expect(TrackingController.showBackgroundLocationHelp.value, isFalse);
       expect(TrackingController.lastError.value, isNull);
+    });
+
+    test('재등록을 시작한 뒤에는 이전 차량의 위치 권한 안내가 도착해도 무시한다', () async {
+      const channel = MethodChannel('driver_app/location_settings');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final checkingPermission = Completer<void>();
+      final permissionResult = Completer<bool>();
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      messenger.setMockMethodCallHandler(channel, (_) {
+        checkingPermission.complete();
+        return permissionResult.future;
+      });
+      server.bus = () async => _json({'busNumber': '1', 'route': {'name': '1번 노선'}, 'activeTrip': _trip});
+      sdk.failStart = true;
+
+      final sync = TrackingController.syncWithServer();
+      await checkingPermission.future;
+      await TrackingController.forceStop();
+      permissionResult.complete(true);
+      await sync;
+
+      expect(TrackingController.showBackgroundLocationHelp.value, isFalse);
     });
 
     test('서버에 열린 운행이 있으면 위치 전송을 자동으로 재개한다', () async {

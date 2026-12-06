@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../android_location_settings.dart';
 import '../api_client.dart';
 import '../app_colors.dart';
 import '../driver_registration.dart';
 import '../l10n/app_strings.dart';
+import '../l10n/language_settings.dart';
 import '../tracking_controller.dart';
 import '../widgets/icon_chip_button.dart';
 import '../widgets/info_modal.dart';
@@ -20,8 +20,6 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  bool _showingLocationHelp = false;
-
   @override
   void initState() {
     super.initState();
@@ -46,15 +44,8 @@ class _MainScreenState extends State<MainScreen> {
   void _showErrorIfAny() {
     if (!mounted) return;
     final message = TrackingController.lastError.value;
-    final messenger = ScaffoldMessenger.of(context);
-    final offersSettings = message == AppStrings.backgroundLocationPermissionRequired;
-    if (_showingLocationHelp || offersSettings) messenger.clearSnackBars();
-    _showingLocationHelp = offersSettings;
     if (message == null) return;
-    final action = offersSettings
-        ? SnackBarAction(label: AppStrings.openAppSettings, onPressed: AndroidLocationSettings.open)
-        : null;
-    messenger.showSnackBar(SnackBar(content: Text(message), action: action));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -90,6 +81,30 @@ class _MainScreenState extends State<MainScreen> {
                     builder: (context, tracking, _) => Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        ListenableBuilder(
+                          listenable: Listenable.merge([
+                            TrackingController.showBackgroundLocationHelp,
+                            LanguageSettings.settingsVersion,
+                          ]),
+                          builder: (context, _) {
+                            if (!TrackingController.showBackgroundLocationHelp.value) {
+                              return const SizedBox.shrink();
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
+                              child: MaterialBanner(
+                                backgroundColor: p.warnSoft,
+                                content: Text(AppStrings.backgroundLocationPermissionRequired),
+                                actions: [
+                                  TextButton(
+                                    onPressed: TrackingController.openLocationSettings,
+                                    child: Text(AppStrings.openAppSettings),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
                         TrackButton(tracking: tracking, onTap: TrackingController.toggleTracking),
                         const SizedBox(height: 22),
                         Padding(
