@@ -89,7 +89,7 @@ Rails 쪽 접속 정보는 환경변수가 credentials보다 우선한다.
 
 2026-12-06에 호스트 Rails와 `bin/traccar up`으로 기동한 Traccar 6.14.4에서 확인했다. [이 버전의 위치 버퍼 기본값](https://github.com/traccar/traccar/blob/v6.14.4/src/main/java/org/traccar/config/Keys.java#L348-L355)은 `server.buffering.threshold` 3,000ms이며, 로컬 설정에서 값을 바꾸지 않았다.
 
-먼저 Rails와 시드를 실행할 셸에 `TRACCAR_API_BASE_URL=http://127.0.0.1:8082`, `TRACCAR_API_TOKEN=dev-traccar-api-token`, `TRACCAR_INGEST_TOKEN=dev-traccar-token`을 설정했다. 호스트에서 `bin/rails server -b 0.0.0.0 -p 34142`와 `RAILS_PORT=34142 bin/traccar up`을 실행했다. `bin/rails demo:seed`로 만든 1번 차량은 고성터미널이 포함된 노선에 배정되어 있었다. 먼저 차량의 영역 밖 위치를 한 건 보냈다. 각 경우에 같은 차량의 `deviceId`를 JSON 본문에 넣어 `POST /integrations/traccar/trips/start`로 새 운행을 시작했다. 5초를 기다리고 첫 전송 직전의 Unix 초에서 2초를 뺀 값으로 `t₀`를 정했다. 이때 `t₀`는 운행 시작 뒤의 시각이다.
+먼저 Rails와 시드를 실행할 셸에 `TRACCAR_API_BASE_URL=http://127.0.0.1:8082`, `TRACCAR_API_TOKEN=dev-traccar-api-token`, `TRACCAR_INGEST_TOKEN=dev-traccar-token`을 설정했다. 호스트에서 `bin/rails server -b 0.0.0.0 -p 34142`와 `RAILS_PORT=34142 bin/traccar up`을 실행했다. `bin/rails demo:seed`로 만든 1번 차량은 고성터미널이 포함된 노선에 배정되어 있었다. 세 경우를 시작하기 전에 한 번 영역 밖 위치를 보내, 차량이 정류장 밖에서 출발하는 상태를 만들었다. 각 경우에 같은 차량의 `deviceId`를 JSON 본문에 넣어 `POST /integrations/traccar/trips/start`로 새 운행을 시작했다. 5초를 기다리고 첫 전송 직전의 Unix 초에서 2초를 뺀 값으로 `t₀`를 정했다. 이때 `t₀`는 운행 시작 뒤의 시각이다.
 
 OsmAnd 포트(`5055`)에 기기 ID(`id`), 위·경도(`lat`, `lon`), 위치 시각(`timestamp`)을 폼으로 POST했다. 고성터미널 영역 밖(`t₀`), 안(`t₁ = t₀ + 1초`), 밖(`t₂ = t₀ + 2초`)의 전송 순서를 비교했다. 모든 위치 요청은 HTTP 200을 받았다. 각 경우의 측정을 마친 뒤 같은 `deviceId`로 `POST /integrations/traccar/trips/end`를 호출해 운행을 닫았다.
 
@@ -99,7 +99,7 @@ OsmAnd 포트(`5055`)에 기기 ID(`id`), 위·경도(`lat`, `lon`), 위치 시�
 | `t₀ → t₂ → t₁` (약 1초 간격) | 진입 1건, 이탈 1건 | 2건 | 진입·이탈이 모두 기록된 방문 1건 |
 | `t₀ → t₂`, 7초 뒤 `t₁` | 0건 | 0건 | 0건 |
 
-짧게 늦은 `t₁`은 `t₂`보다 먼저 처리됐다. `t₂`가 처리된 뒤 도착한 `t₁`은 Traccar 위치 로그(`tmp/docker/volumes/traccar/logs/tracker-server.log`)에 남았지만, 이벤트 보고서와 Rails 로그에는 진입·이탈이 없었다. 마지막 위치 전송 후 5초 이상 기다려 Rails의 `stop_visits`와 해당 기기·정류장 영역 조회 권한이 있는 로컬 계정의 이벤트 보고서(`GET /api/reports/events`)를 확인했다. 실기기의 오프라인 큐나 서버 재시작은 이 실험의 범위에 포함하지 않았다.
+`t₂`보다 약 1초 늦게 도착한 `t₁`은 `t₂`보다 먼저 처리됐다. 실험의 두 지연(약 1초와 7초)은 3,000ms 기본값의 양쪽에 있지만, 어느 시점까지 순서를 바로잡을 수 있는지는 측정하지 않았다. `t₂`가 처리된 뒤 도착한 `t₁`은 Traccar 위치 로그(`tmp/docker/volumes/traccar/logs/tracker-server.log`)에 남았지만, 이벤트 보고서와 Rails 로그에는 진입·이탈이 없었다. 마지막 위치 전송 후 5초 이상 기다려 Rails의 `stop_visits`와 해당 기기·정류장 영역 조회 권한이 있는 로컬 계정의 이벤트 보고서(`GET /api/reports/events`)를 확인했다. 실기기의 오프라인 큐나 서버 재시작은 이 실험의 범위에 포함하지 않았다.
 
 ## 보안
 
