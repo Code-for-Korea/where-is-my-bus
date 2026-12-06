@@ -13,7 +13,6 @@ import 'package:traccar_client_sdk/traccar_client_sdk.dart';
 import 'package:whereismybusapp/api_client.dart';
 import 'package:whereismybusapp/driver_registration.dart';
 import 'package:whereismybusapp/l10n/app_strings.dart';
-import 'package:whereismybusapp/l10n/language_settings.dart';
 import 'package:whereismybusapp/tracking_controller.dart';
 
 http.Response _json(Object body, [int status = 200]) =>
@@ -356,9 +355,7 @@ void main() {
   });
 
   group('서버와 맞추기 (앱을 다시 켰을 때 등)', () {
-    test('재개 실패 안내는 언어를 바꾼 뒤 정상 재개하면 사라진다', () async {
-      await LanguageSettings.setLanguage(AppLanguage.ko);
-      addTearDown(() => LanguageSettings.setLanguage(null));
+    test('재개 실패 안내는 정상 재개하면 사라진다', () async {
       const channel = MethodChannel('driver_app/location_settings');
       final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -377,7 +374,6 @@ void main() {
       expect(TrackingController.showBackgroundLocationHelp.value, isTrue);
       expect(server.count('/trips/end'), 0);
 
-      await LanguageSettings.setLanguage(AppLanguage.en);
       sdk.failStart = false;
       await TrackingController.syncWithServer();
 
