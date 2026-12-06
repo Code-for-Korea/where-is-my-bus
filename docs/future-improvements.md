@@ -204,8 +204,8 @@
 ## 20. 정류장 안에서 운행을 시작하면 첫 정류장 출발이 기록되지 않음
 
 - **현재 방식**: 차량을 노선에 배정할 때 `BusRegistration`이 Traccar 기기의 노선 그룹을 설정한다. 새 운행을 시작할 때 `TripStarter`는 Rails에 운행 기록만 만든다. 운행 시작 전에 Traccar가 첫 정류장 진입을 감지하면 Rails는 `geofenceEnter`를 `no_active_trip`으로 무시한다. 영역 안에서 운행을 시작한 뒤 이탈하면 `StopVisitRecorder`는 열린 방문 기록이 없는 `geofenceExit`를 `no_open_visit`으로 무시한다.
-- **문제점**: 이 경우 첫 정류장 출발이 기록되지 않아, 이후 정류장 방문이 기록될 때까지 해당 운행의 정류장 기준 위치를 표시할 수 없다.
-- **로컬 재현 (2026-12-06)**: 호스트에서 Rails와 `bin/traccar up`(Traccar 6.14.4)을 띄우고 `bin/rails demo:seed`로 1번 차량과 첫 정류장(고성터미널)을 준비했다. 차량은 첫 정류장이 속한 노선에 배정되어 있었다.
+- **문제점**: 첫 정류장 출발이 기록되지 않으면 이후 정류장 방문이 기록될 때까지 승객 화면에는 "위치 확인 중"이 표시되고, 운전자 앱은 첫 정류장을 다음 정류장으로 표시한다.
+- **로컬 재현 (2026-12-06)**: 빈 개발 DB에 스키마를 준비했다. 호스트에서 `bin/rails server -b 0.0.0.0 -p 34142`와 `RAILS_PORT=34142 bin/traccar up`(Traccar 6.14.4)을 실행했다. Rails와 데모 시드를 실행할 셸에 `TRACCAR_API_BASE_URL=http://127.0.0.1:8082`, `TRACCAR_API_TOKEN=dev-traccar-api-token`, `TRACCAR_INGEST_TOKEN=dev-traccar-token`을 설정했다. `bin/rails demo:seed`로 첫 정류장(고성터미널)이 포함된 노선에 배정된 1번 차량을 준비하고, 진행 중인 운행이 없는 상태에서 시작했다.
   1. 1번 차량의 기기 ID로 OsmAnd 위치 수신 포트(`5055`)에 영역 밖과 안의 위치를 차례대로 POST했다. Rails 로그에 `no_active_trip`이 남았다.
   2. 영역 안에서 `POST /integrations/traccar/trips/start`로 운행을 시작하고, 같은 기기의 영역 밖 위치를 보냈다. Rails 로그에 `no_open_visit`이 남았다.
   3. 두 이벤트 요청의 응답은 모두 HTTP 200이었고 해당 운행의 `stop_visits`는 0건이었다.
