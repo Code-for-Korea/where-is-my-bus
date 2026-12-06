@@ -429,6 +429,18 @@ bin/kamal app exec --reuse "bin/rails runner 'key = Bus.find(%q{RAILS_BUS_ID}).t
 
 그룹·Geofence도 같은 클라이언트에서 `/api/groups/{id}`·`/api/geofences/{id}`로 조회한다. 후보를 찾아야 할 때는 각 목록에 `?all=true`를 붙인다.
 
+초기 데이터 확인에는 아래 명령을 쓴다. 한 줄마다 자원 종류, Rails 개수, Traccar 개수를 출력한다.
+
+```bash
+bin/kamal app exec --reuse "bin/rails runner 'pairs = { geofences: Stop, groups: Route, devices: Bus }; pairs.each { |resource, model| response = TraccarDeviceSync.send(:request, :get, %Q{/api/#{resource}?all=true}); puts [resource, model.count, JSON.parse(response.body).size].join(%q{ / }) }'"
+```
+
+위 복구 절차에서 사용 중인 연결과 Rails 레코드가 없음을 확인한 기기는 다음과 같이 정리한다. `TRACCAR_DEVICE_ID`에는 직접 조회해 확인한 내부 기기 ID를 넣는다.
+
+```bash
+bin/kamal app exec --reuse "bin/rails runner 'puts TraccarDeviceSync.send(:request, :delete, %q{/api/devices/TRACCAR_DEVICE_ID}).code'"
+```
+
 ## 운영 데이터 초기화와 초기 데이터 입력 (제안)
 
 > **제안이며 실제 서버에서 실행해 보지 않았다.** 운영에는 시드가 없으므로(`demo:seed`는 운영에서 `abort`) 처음 채우는 일과 시험 데이터를 지우는 일은 모두 이 절을 따른다. 데이터를 지우는 작업이라 **실행 전에 백업을 먼저 하고, 무엇을 지우는지 확인한 뒤 사람이 직접 실행한다.**
