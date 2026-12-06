@@ -495,7 +495,7 @@ bin/kamal app boot                    # db:prepare가 빈 DB 4개를 만든다(�
 
 - 정류장에는 `StopRegistration.create(attrs)`, `StopRegistration.update(stop, attrs)`, `StopRegistration.destroy(stop)`를 사용한다. 노선은 `RouteRegistration`, 차량은 `BusRegistration`의 같은 메서드를 사용한다.
 - 차량의 노선 배정은 `BusRegistration.update(bus, route_id: route.id)`를 사용한다. 배정을 해제하려면 `route_id: nil`을 넘긴다.
-- 노선에 정류장을 넣을 때는 `RouteStopRegistration.create(route: route, stop: stop, sequence: sequence)`를 사용한다. 뺄 때는 `RouteStopRegistration.destroy(route_stop)`을 사용한다. 기존 배치의 정류장 교체·순서 변경(`update`)은 지원하지 않는다. 정차 순서 편집은 [추후 개선점 11번](future-improvements.md#11-정차-순서-재배열이-어려움)을 참고한다.
+- 노선에 정류장을 넣을 때는 `RouteStopRegistration.create(route: route, stop: stop, sequence: sequence)`를 사용한다. 뺄 때는 `RouteStopRegistration.destroy(route_stop)`을 사용한다. `RouteStopRegistration.update`는 호출하지 않는다. 상속된 메서드라 실행되지만 정류장을 교체하면 새 정류장만 연결하고 기존 정류장의 Traccar 연결은 해제하지 않는다. 정류장을 교체할 때는 기존 배치를 `destroy`로 제거하고 성공을 확인한 뒤 새 배치를 `create`로 추가한다. 정차 순서 편집은 [추후 개선점 11번](future-improvements.md#11-정차-순서-재배열이-어려움)을 참고한다.
 
 반환값의 `success?`와 `error`를 확인한다. Rails의 롤백으로 이미 성공한 Traccar 요청은 되돌릴 수 없으므로 다시 시도하기 전에 양쪽 상태를 확인한다. Traccar에만 자원이 남으면 관리자 화면의 재동기화로 복구할 수 없다. 상황별 복구 절차는 [Traccar 연동의 완전 롤백 정책](../.claude/skills/traccar-sync/SKILL.md#핵심-정책-완전-롤백-traccarregistration)에 정리되어 있다.
 
