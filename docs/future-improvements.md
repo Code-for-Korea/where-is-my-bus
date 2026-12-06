@@ -204,11 +204,12 @@
 ## 20. 정류장 안에서 운행을 시작하면 첫 정류장 출발이 기록되지 않음
 
 - **현재 방식**: 차량을 노선에 배정할 때 `BusRegistration`이 Traccar 기기의 노선 그룹을 설정한다. 새 운행을 시작할 때 `TripStarter`는 Rails에 운행 기록만 만든다. 운행 시작 전에 Traccar가 첫 정류장 진입을 감지하면 Rails는 `geofenceEnter`를 `no_active_trip`으로 무시한다. 영역 안에서 운행을 시작한 뒤 이탈하면 `StopVisitRecorder`는 열린 방문 기록이 없는 `geofenceExit`를 `no_open_visit`으로 무시한다.
-- **문제점**: 첫 정류장 출발이 기록되지 않으면 이후 정류장 방문이 기록될 때까지 승객 화면에는 "위치 확인 중"이 표시되고, 운전자 앱은 첫 정류장을 다음 정류장으로 표시한다.
-- **로컬 재현 (2026-12-06)**: 빈 개발 DB에 스키마를 준비했다. 호스트에서 `bin/rails server -b 0.0.0.0 -p 34142`와 `RAILS_PORT=34142 bin/traccar up`(Traccar 6.14.4)을 실행했다. Rails와 데모 시드를 실행할 셸에 `TRACCAR_API_BASE_URL=http://127.0.0.1:8082`, `TRACCAR_API_TOKEN=dev-traccar-api-token`, `TRACCAR_INGEST_TOKEN=dev-traccar-token`을 설정했다. `bin/rails demo:seed`로 첫 정류장(고성터미널)이 포함된 노선에 배정된 1번 차량을 준비하고, 진행 중인 운행이 없는 상태에서 시작했다.
-  1. 1번 차량의 기기 ID로 OsmAnd 위치 수신 포트(`5055`)에 영역 밖과 안의 위치를 차례대로 POST했다. Rails 로그에 `no_active_trip`이 남았다.
-  2. 영역 안에서 `POST /integrations/traccar/trips/start`로 운행을 시작하고, 같은 기기의 영역 밖 위치를 보냈다. Rails 로그에 `no_open_visit`이 남았다.
-  3. 두 이벤트 요청의 응답은 모두 HTTP 200이었고 해당 운행의 `stop_visits`는 0건이었다.
+- **문제점**: 첫 정류장 출발이 기록되지 않으면 이후 정류장 방문이 기록될 때까지 승객 화면의 대표 버스에는 "위치를 확인하는 중입니다."가 표시되고, 운전자 앱은 첫 정류장을 다음 정류장으로 표시한다.
+- **로컬 재현 (2026-12-06)**: 빈 개발 DB에 스키마를 준비했다.
+  1. Rails와 데모 시드를 실행할 셸에 `TRACCAR_API_BASE_URL=http://127.0.0.1:8082`, `TRACCAR_API_TOKEN=dev-traccar-api-token`, `TRACCAR_INGEST_TOKEN=dev-traccar-token`을 먼저 설정했다.
+  2. `bin/rails server -b 0.0.0.0 -p 34142`와 `RAILS_PORT=34142 bin/traccar up`(Traccar 6.14.4)을 실행했다. `bin/rails demo:seed`로 첫 정류장(고성터미널)이 포함된 노선에 배정된 1번 차량을 준비했다.
+  3. 진행 중인 운행이 없을 때 OsmAnd 포트(`5055`)에 1번 차량의 기기 ID(`id`), 위·경도(`lat`, `lon`), 계속 증가하는 Unix 초(`timestamp`)를 폼으로 POST했다. 영역 밖(`34.9721, 128.3222`)부터 영역 안(`34.9731, 128.3222`) 순으로 보냈고 Rails 로그에 `no_active_trip`이 남았다.
+  4. 영역 안에서 `POST /integrations/traccar/trips/start`의 JSON 본문에 같은 기기의 `deviceId`를 넣어 운행을 시작했다. 다시 영역 밖 위치를 보내자 Rails 로그에 `no_open_visit`이 남았다. 두 웹훅 응답은 HTTP 200이었고 해당 운행의 `stop_visits`는 0건이었다.
 - **대안**: 열린 방문 기록이 없는 이탈 이벤트를 받으면 "운행 시작 시각부터 안에 있었다"고 보고 `entered_at`을 운행 시작 시각으로 채운 방문 기록을 만든다 (그 운행에 그 정류장 기록이 아직 없을 때만).
 - **실기기 확인 (2026-10-26, xeno-xeno, Galaxy A51 / Android 13)**: 터미널에서 출발하면 매번 재현된다. 시뮬레이터만의 현상이 아니다.
 - **손볼 시점**: 데모 전. 실기기에서도 재현되고 노선 첫 정류장에서 출발하는 것이 보통이라 승객 화면 첫 구간 공백이 눈에 띈다.
