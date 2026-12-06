@@ -241,7 +241,7 @@ bin/kamal app logs         # 부팅 로그
 | 이 부팅 검사 | 실제로 컨테이너가 받은 최종 값 | 아래 한계 |
 
 **알려진 한계(모두 직접 확인함).** 이 검사는 값의 *모양*만 본다.
-- **놓치는 것**: 오타 난 호스트(`where-is-my-bus-traccr`), 개발 주소 패턴이 없는 잘못된 값(`not a url`), 운영 호스트에 스킴을 빠뜨린 주소(`where-is-my-bus.codefor.kr:5055`), 대문자 `DEV-`, 서로 같은 두 토큰, 너무 짧은 토큰은 모두 통과한다. 연결이 되는지와 Traccar 쪽 토큰과 같은지는 보지 못하므로 **첫 배포 후 확인**(`docs/traccar-accessory.md`)으로 확인한다.
+- **놓치는 것**: 오타 난 호스트(`where-is-my-bus-traccr`), 일부 형식이 잘못된 주소(`not a url`, `http//localhost:8082`), 운영 호스트에 스킴을 빠뜨린 주소(`where-is-my-bus.codefor.kr:5055`), 대문자 `DEV-`, 서로 같은 두 토큰, 너무 짧은 토큰은 모두 통과한다. 연결이 되는지와 Traccar 쪽 토큰과 같은지는 보지 못하므로 **첫 배포 후 확인**(`docs/traccar-accessory.md`)으로 확인한다.
 - `iptime.org`는 옛 `credentials.yml.enc`가 이미지에 들어가던 시절의 대비다. 지금은 `.dockerignore`가 그 파일을 막고 운영은 `production.yml.enc`를 쓰므로 주된 용도가 아니다.
 - **HTTPS 전환 때**: 지금은 평문 `http://` 위치 수신 주소를 통과시킨다(임시, 테스트 "운영 주소는 거부하지 않는다"에 그렇게 적혀 있다). 전환 뒤에는 `http://` 위치 수신 주소를 거부하도록 규칙을 추가하고 그 테스트에서 평문 항목을 뺀다(`docs/future-improvements.md` 32번).
 

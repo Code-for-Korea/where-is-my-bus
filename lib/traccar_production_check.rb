@@ -38,7 +38,7 @@ class TraccarProductionCheck
     else
       "//#{address}"
     end
-    host = URI.parse(candidate).hostname
+    host = URI.parse(candidate).hostname.presence
     return host.delete_suffix(".").match?(DEV_HOSTS) if host
 
     address.match?(LEGACY_DEV_ADDRESS)
