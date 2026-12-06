@@ -447,10 +447,17 @@ bin/kamal app exec --reuse "bin/rails runner 'key = Bus.find(%q{RAILS_BUS_ID}).t
 bin/kamal app exec --reuse "bin/rails runner 'pairs = { geofences: Stop, groups: Route, devices: Bus }; pairs.each { |resource, model| response = TraccarDeviceSync.send(:request, :get, %Q{/api/#{resource}?all=true}); puts [resource, model.count, JSON.parse(response.body).size].join(%q{ / }) }'"
 ```
 
-위 복구 절차에서 사용 중인 연결과 해당 Traccar ID를 저장한 Rails 레코드가 없음을 확인한 기기는 다음과 같이 정리한다. `TRACCAR_DEVICE_ID`에는 직접 조회해 확인한 내부 기기 ID를 넣는다.
+위 복구 절차에서 확인한 미연결 기기를 정리할 때 `TRACCAR_DEVICE_ID`에 직접 조회한 내부 기기 ID를 넣는다. 명령은 해당 ID를 저장한 Rails 차량이나 연결된 Traccar 그룹이 있으면 삭제 전에 중단한다.
 
 ```bash
-bin/kamal app exec --reuse "bin/rails runner 'puts TraccarDeviceSync.send(:request, :delete, %q{/api/devices/TRACCAR_DEVICE_ID}).code'"
+bin/kamal app exec --reuse "bin/rails runner '
+  device_id = Integer(%q{TRACCAR_DEVICE_ID})
+  abort(%q{Rails bus still references this Traccar device}) if Bus.exists?(traccar_device_id: device_id)
+  path = %Q{/api/devices/#{device_id}}
+  device = JSON.parse(TraccarDeviceSync.send(:request, :get, path).body)
+  abort(%q{Traccar device still belongs to a group}) unless device[%q{groupId}].to_i.zero?
+  puts TraccarDeviceSync.send(:request, :delete, path).code
+'"
 ```
 
 ### 저장된 ID 정정과 정류장 연결
