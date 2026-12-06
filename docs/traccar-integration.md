@@ -32,7 +32,7 @@ Rails가 그 이벤트를 받아 "버스가 어느 정류장에 있는가"를 �
 2026-12-06에 로컬 Traccar 6.14.4에서 아래 응답을 확인했다.
 
 - 존재하지 않는 그룹·Geofence·기기 ID로 각각 수정 요청을 보냈다. 응답은 모두 HTTP 200이었고, 뒤이어 같은 ID를 조회한 응답은 모두 HTTP 404였다.
-- 같은 그룹·Geofence 쌍을 연결하는 `POST /api/permissions` 요청을 두 번 보냈고, 두 응답 모두 HTTP 204였다.
+- 서비스 토큰으로 만든 그룹·Geofence·기기는 각각의 기본 목록 응답에 없었다. 서비스 토큰으로 `GET /api/groups?all=true`, `GET /api/geofences?all=true`, `GET /api/devices?all=true`를 호출하면 목록에서 각 자원의 내부 `id`를 찾을 수 있었다.
 
 ## 이벤트 흐름
 
@@ -90,7 +90,7 @@ Rails 쪽 접속 정보는 환경변수가 credentials보다 우선한다.
 
 - 위치 시각이 직전 위치보다 과거면 Traccar는 이벤트를 만들지 않는다.
 - 같은 쌍을 `POST /api/permissions`로 다시 연결해도 오류가 아니다. `DELETE /api/permissions`는 JSON 본문으로 해제한다.
-- 서비스 토큰 계정은 목록 API(`GET /api/devices` 등)가 비어 있다. ID로 직접 조회하는 호출만 동작한다.
+- 서비스 토큰으로 기본 목록에서 보이지 않는 자원은 [복구 시 목록 조회 방법](#자원-복구-응답-실측)을 참고한다.
 - 이벤트 페이로드의 필드 구성은 `docs/design-event-driven-rewrite.md` 6절.
 
 ## 보안

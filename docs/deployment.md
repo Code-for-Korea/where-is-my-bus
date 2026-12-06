@@ -414,9 +414,20 @@ sqlite3 /tmp/restore/production.sqlite3 "select count(*) from users;"
 - **Rails에 레코드가 있고 Traccar 자원이 삭제됐으면** 저장된 ID로 보내는 수정 요청은 [성공으로 응답할 수 있다](traccar-integration.md#자원-복구-응답-실측). Traccar 서비스 토큰으로 저장한 ID를 직접 조회한다(`GET /api/groups/{id}`, `GET /api/geofences/{id}`, `GET /api/devices/{id}`). HTTP 404로 자원이 없음을 확인한 경우에만 다음 단계로 진행한다. [운영 콘솔](#이후-배포롤백)에서 해당 레코드의 `traccar_geofence_id`, `traccar_group_id`, `traccar_device_id` 중 사라진 자원의 ID만 비운다. 상세 화면에서 다시 동기화하고 새 ID를 확인한다.
 - **여러 자원이 빠졌으면** 그룹과 Geofence를 먼저 복구하고 차량을 다시 동기화한 뒤 정류장 연결을 복구한다.
 - **그룹을 다시 만들었으면** 그 노선에 배정된 차량을 각각 재동기화해 기기를 새 그룹으로 옮긴다. 그룹만 빠졌던 경우에도 이 단계가 필요하다.
-- **기기 재생성 후 노선 배정에 실패했으면** Traccar에 같은 `uniqueId`의 기기만 남을 수 있다. Traccar 기기 ID를 Rails 차량의 `traccar_device_id`와 대조하고 재시도 과정에서 생긴 미연결 기기라면 아래 정리 절차를 거친 뒤 차량을 다시 동기화한다.
-- **Geofence나 그룹을 다시 만들었거나 둘 사이의 연결이 빠졌으면** 운영 콘솔에서 영향받은 기존 `RouteStop` 각각에 대해 `TraccarRouteStopLink.link(route_stop)`를 호출하고 결과의 `failure?`와 `error`를 확인한다. 그룹을 다시 만들었으면 해당 노선의 모든 정류장, Geofence를 다시 만들었으면 해당 정류장이 속한 모든 노선이 대상이다. [이미 연결된 쌍도 다시 연결할 수 있다](traccar-integration.md#자원-복구-응답-실측).
-- **Traccar에만 자원이 남으면** Traccar API에서 내부 ID로 직접 조회한 자원을 Rails의 `traccar_*_id`와 대조한다. 그 ID를 가리키는 Rails 레코드와 사용 중인 연결이 없으면 해당 ID의 Traccar 자원을 정리한다.
+- **기기 재생성 후 노선 배정에 실패했으면** Traccar에 같은 `uniqueId`의 기기만 남을 수 있다. 아래 목록 조회에서 Rails 차량의 `traccar_unique_id`와 일치하는 기기의 내부 `id`를 찾는다. 재시도 과정에서 생긴 미연결 기기임을 확인해 정리 절차를 거친 뒤 차량을 다시 동기화한다.
+- **Geofence나 그룹을 다시 만들었거나 둘 사이의 연결이 빠졌으면** 운영 콘솔에서 영향받은 기존 `RouteStop` 각각에 대해 `TraccarRouteStopLink.link(route_stop)`를 호출하고 결과의 `failure?`와 `error`를 확인한다. 그룹을 다시 만들었으면 해당 노선의 모든 정류장, Geofence를 다시 만들었으면 해당 정류장이 속한 모든 노선이 대상이다. [이미 연결된 쌍도 다시 연결할 수 있다](traccar-integration.md#알아둘-동작-실측).
+- **Traccar에만 자원이 남으면** [`all=true` 목록 조회](traccar-integration.md#자원-복구-응답-실측)로 후보를 찾고 내부 ID로 직접 조회한다. 기기는 `uniqueId`, 그룹은 이름, Geofence는 이름과 영역을 대조한다. 해당 ID를 저장한 Rails 레코드와 사용 중인 연결이 없고 이 작업에서 남은 자원임을 확인한 뒤 Traccar API의 해당 ID 경로에 `DELETE`를 요청한다.
+
+### 운영 Rails에서 Traccar API 조회
+
+배포 PC에서 실행 중인 Rails 컨테이너로 접속하면 Rails에 설정된 내부 API 주소와 서비스 토큰을 그대로 쓴다. 아래 예시에서 첫 명령의 `123`은 확인할 **Traccar 기기 ID**, 두 번째 명령의 `123`은 해당 **Rails 차량 ID**다. 직접 조회에서 자원이 있으면 200이 나오고, 자원이 없으면 API 오류에 404가 표시된다. 목록을 예로 든 두 번째 명령은 `uniqueId`가 일치하는 기기의 내부 ID만 출력한다.
+
+```bash
+bin/kamal app exec --reuse "bin/rails runner 'puts TraccarDeviceSync.send(:request, :get, %q{/api/devices/123}).code'"
+bin/kamal app exec --reuse "bin/rails runner 'key = Bus.find(123).traccar_unique_id; devices = JSON.parse(TraccarDeviceSync.send(:request, :get, %q{/api/devices?all=true}).body); puts devices.find { |device| device[%q{uniqueId}] == key }&.fetch(%q{id})'"
+```
+
+그룹·Geofence도 같은 클라이언트에서 `/api/groups/{id}`·`/api/geofences/{id}`로 조회한다. 후보를 찾아야 할 때는 각 목록에 `?all=true`를 붙인다.
 
 ## 운영 데이터 초기화와 초기 데이터 입력 (제안)
 
