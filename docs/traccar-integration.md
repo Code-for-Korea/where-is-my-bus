@@ -24,8 +24,16 @@ Rails가 그 이벤트를 받아 "버스가 어느 정류장에 있는가"를 �
 | `Bus`에 노선 배정(`buses.route_id`) | 기기를 그 노선의 그룹으로 이동 (배정을 풀면 그룹에서 뺌) | `BusRegistration` (노선 화면의 배정 포함) |
 | `Trip` 시작·종료 | 없음 — Traccar를 부르지 않는다 | `TripStarter`, `TripFinisher` |
 
-모든 등록·삭제는 Rails 변경과 Traccar 호출을 한 트랜잭션으로 묶는다. Traccar가 실패하면 Rails 변경도 취소된다.
+모든 등록·삭제는 Rails 변경과 Traccar 호출을 한 트랜잭션으로 묶는다. Traccar가 실패하면 Rails 변경도 취소된다. 이미 Traccar에 반영된 변경은 Rails 롤백과 별개다. 응답 시간 초과나 파싱 오류로 Rails가 실패를 보고한 요청도 Traccar에 반영됐을 수 있다. 양쪽 상태가 어긋나면 [상황별 복구 절차](deployment.md#rails와-traccar의-자원이-어긋날-때)를 따른다.
 운전자의 운행 시작·종료는 Traccar를 부르지 않으므로 Traccar 장애와 무관하게 동작한다.
+
+### 자원 복구 응답 (실측)
+
+2026-12-06에 로컬 Traccar 6.14.4에서 아래 응답을 확인했다.
+
+- 존재하지 않는 그룹·Geofence·기기 ID로 각각 수정 요청을 보냈다. 응답은 모두 HTTP 200이었고, 뒤이어 같은 ID를 조회한 응답은 모두 HTTP 404였다.
+- 같은 그룹·Geofence 쌍에 `POST /api/permissions`를 두 번 보내 두 응답 모두 HTTP 204를 받았다. `GET /api/permissions`에서는 같은 쌍이 두 건 조회됐다. 복구할 때는 현재 연결을 조회하고 빠진 쌍만 추가한다.
+- 서비스 토큰으로 만든 그룹·Geofence·기기는 각각의 기본 목록 응답에 없었다. 서비스 토큰으로 `GET /api/groups?all=true`, `GET /api/geofences?all=true`, `GET /api/devices?all=true`를 호출하면 목록에서 각 자원의 내부 `id`를 찾을 수 있었다.
 
 ## 이벤트 흐름
 
@@ -82,8 +90,8 @@ Rails 쪽 접속 정보는 환경변수가 credentials보다 우선한다.
 ## 알아둘 동작 (실측)
 
 - 위치 시각이 직전 위치보다 과거면 Traccar는 이벤트를 만들지 않는다.
-- 같은 쌍을 `POST /api/permissions`로 다시 연결해도 오류가 아니다. `DELETE /api/permissions`는 JSON 본문으로 해제한다.
-- 서비스 토큰 계정은 목록 API(`GET /api/devices` 등)가 비어 있다. ID로 직접 조회하는 호출만 동작한다.
+- 그룹·Geofence의 재연결 결과는 [자원 복구 응답](#자원-복구-응답-실측)을 참고한다. `DELETE /api/permissions`는 JSON 본문으로 해제한다.
+- 서비스 토큰으로 기본 목록에서 보이지 않는 자원은 [복구 시 목록 조회 방법](#자원-복구-응답-실측)을 참고한다.
 - 이벤트 페이로드의 필드 구성은 `docs/design-event-driven-rewrite.md` 6절.
 
 ## 보안

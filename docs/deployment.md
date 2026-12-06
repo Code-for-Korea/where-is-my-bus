@@ -406,6 +406,87 @@ sqlite3 /tmp/restore/production.sqlite3 "select count(*) from users;"
 
 검증 결과(2026-11-12): `bin/rails server`로 `/`가 실서버 정류장(연남꽃길 등)으로 렌더링되고, `/stops/11/routes/3/status`·`/detail`이 200으로 정상 응답("운행 중인 버스가 없습니다" — 진행 중 운행 0건과 일치). users 4, stops 11, routes 2, buses 2, stop_visits 0.
 
+## Rails와 Traccar의 자원이 어긋날 때
+
+등록·수정·삭제가 실패하거나 Traccar에서 자원을 직접 지워 양쪽 데이터가 어긋났을 때 적용한다. 다시 시도하기 전에 Rails 레코드와 Traccar의 Geofence·그룹·기기를 ID로 대조한다.
+
+- **양쪽에 같은 자원이 있고 정보만 다르면** 관리자 상세 화면의 **재동기화**를 사용한다(정류장 `sync_geofence`, 노선 `sync_group`, 차량 `sync_device`).
+- **Rails에 레코드가 있고 Traccar 자원이 삭제됐으면** 저장된 ID로 보내는 수정 요청은 [성공으로 응답할 수 있다](traccar-integration.md#자원-복구-응답-실측). Traccar 서비스 토큰으로 저장한 ID를 직접 조회한다(`GET /api/groups/{id}`, `GET /api/geofences/{id}`, `GET /api/devices/{id}`). HTTP 404로 자원이 없음을 확인한 경우에만 다음 단계로 진행한다. [복구 명령](#저장된-id-정정과-정류장-연결)의 예처럼 해당 레코드의 `traccar_geofence_id`, `traccar_group_id`, `traccar_device_id` 중 사라진 자원의 ID만 비운다. 유지할 레코드는 상세 화면에서 다시 동기화해 새 ID를 확인한다. 원래 삭제하려던 레코드는 관리자 화면에서 삭제를 다시 시도한다. ID가 비어 있으면 Traccar에 삭제를 다시 요청하지 않는다.
+- **여러 자원이 빠졌으면** 그룹과 Geofence를 먼저 복구하고 차량을 다시 동기화한 뒤 정류장 연결을 복구한다.
+- **그룹을 다시 만들었으면** 그 노선에 배정된 차량을 각각 재동기화해 기기를 새 그룹으로 옮긴다. 그룹만 빠졌던 경우에도 이 단계가 필요하다.
+- **기기를 다시 만드는 재동기화가 실패했으면** Traccar에 생성 요청이 반영된 뒤 응답 수신·처리, Rails 저장 또는 노선 배정에서 실패해 같은 `uniqueId`의 기기만 남을 수 있다. 재동기화에서 `POST /api/devices`가 다시 실패하면 관리자 화면의 오류에서 HTTP 상태 코드를 확인한다. 오류에는 응답 본문이 포함되지 않으므로, 아래 목록을 조회해 Rails 차량의 `traccar_unique_id`와 일치하는 기기의 내부 `id`가 있는지 확인한다. 아래 **Traccar에만 자원이 남으면** 항목과 [연결 확인](#삭제-전-연결-확인)에 따라 이 작업에서 생긴 미연결 기기임을 확인한 경우에만 삭제한 뒤 차량을 다시 동기화한다.
+- **Geofence나 그룹을 다시 만들었거나 둘 사이의 연결이 빠졌으면** [복구 명령](#저장된-id-정정과-정류장-연결)의 예처럼 영향을 받은 기존 `RouteStop`을 확인하고 Traccar에서 빠진 쌍에만 `TraccarRouteStopLink.link(route_stop)`를 호출한다. 그룹을 다시 만들었으면 해당 노선의 모든 정류장, Geofence를 다시 만들었으면 해당 정류장이 속한 모든 노선이 확인 대상이다. [같은 쌍을 다시 보내면 중복 연결이 생길 수 있다](traccar-integration.md#자원-복구-응답-실측).
+- **Traccar에만 자원이 남으면** [`all=true` 목록 조회](traccar-integration.md#자원-복구-응답-실측)로 후보를 찾고 내부 ID로 직접 조회한다. 기기는 이름(번호판)과 확인할 수 있는 `uniqueId`, 그룹은 이름, Geofence는 이름과 영역을 대조한다. 차량 등록 자체가 롤백되면 Rails에는 `uniqueId`가 남지 않으므로 실패한 등록의 번호판을 기준으로 후보를 찾는다. 해당 ID를 저장한 Rails 레코드와 [사용 중인 연결](#삭제-전-연결-확인)이 없고 이 작업에서 남은 자원임을 확인한 뒤 Traccar API의 해당 ID 경로에 `DELETE`를 요청한다.
+
+### 삭제 전 연결 확인
+
+이 프로젝트에서 쓰는 차량·노선·정류장 연결은 아래 조회로 확인한다. 배정 요청이 실패로 표시됐더라도 기기의 `groupId`가 비어 있지 않고 0이 아니면 실제 연결이 있는 상태다. 연결이 있거나 사용 여부를 확인할 수 없으면 자원을 삭제하지 않는다.
+
+| 자원 | 연결 확인 방법 |
+|---|---|
+| 기기 | `GET /api/devices/{id}`에서 기기의 `groupId`를 확인한다. |
+| 그룹 | `/api/devices?all=true`와 `/api/groups?all=true`의 `groupId`에서 이 그룹에 속한 기기와 하위 그룹을 찾는다. `GET /api/permissions?groupId={id}&geofenceId=0`으로 연결된 Geofence를 확인한다. |
+| Geofence | `GET /api/permissions?groupId=0&geofenceId={id}`로 연결된 그룹을 확인한다. |
+
+권한 조회의 `0`은 해당 종류의 모든 ID를 대상으로 한다. 요청이 HTTP 200을 반환했을 때 배열을 확인한다. Traccar에서 별도로 설정한 연결이 있으면 함께 확인한다.
+
+### 운영 Rails에서 Traccar API 조회
+
+2026-12-07까지 로컬 Traccar 6.14.4와 Rails 테스트 DB에서 API 조회, 연결 복구, ID 정정과 기기 삭제 조건을 확인했다. 아래 Kamal 예시는 셸과 Ruby 문법을 검사했다.
+
+배포 PC에서 실행 중인 Rails 컨테이너로 접속하면 Rails에 설정된 내부 API 주소와 서비스 토큰을 그대로 쓴다. 아래 예시의 `TRACCAR_DEVICE_ID`는 확인할 **Traccar 기기 ID**로, `RAILS_BUS_ID`는 해당 **Rails 차량 ID**로 바꾼다. 직접 조회에서 자원이 있으면 200이 나오고, 자원이 없으면 API 오류에 404가 표시된다. 목록을 예로 든 두 번째 명령은 `uniqueId`가 일치하는 기기의 내부 ID만 출력한다.
+
+```bash
+bin/kamal app exec --reuse "bin/rails runner 'puts TraccarDeviceSync.send(:request, :get, %q{/api/devices/TRACCAR_DEVICE_ID}).code'"
+bin/kamal app exec --reuse "bin/rails runner 'key = Bus.find(%q{RAILS_BUS_ID}).traccar_unique_id; devices = JSON.parse(TraccarDeviceSync.send(:request, :get, %q{/api/devices?all=true}).body); puts devices.find { |device| device[%q{uniqueId}] == key }&.fetch(%q{id})'"
+```
+
+그룹·Geofence도 같은 클라이언트에서 `/api/groups/{id}`·`/api/geofences/{id}`로 조회한다. 후보를 찾아야 할 때는 각 목록에 `?all=true`를 붙인다.
+
+초기 데이터 확인에는 아래 명령을 쓴다. 한 줄마다 자원 종류, Rails 개수, Traccar 개수를 출력한다.
+
+```bash
+bin/kamal app exec --reuse "bin/rails runner 'pairs = { geofences: Stop, groups: Route, devices: Bus }; pairs.each { |resource, model| response = TraccarDeviceSync.send(:request, :get, %Q{/api/#{resource}?all=true}); puts [resource, model.count, JSON.parse(response.body).size].join(%q{ / }) }'"
+```
+
+위 복구 절차에서 확인한 미연결 기기를 정리할 때 `TRACCAR_DEVICE_ID`에 직접 조회한 내부 기기 ID를 넣는다. 명령은 해당 ID를 저장한 Rails 차량이나 연결된 Traccar 그룹이 있으면 삭제 전에 중단한다.
+
+```bash
+bin/kamal app exec --reuse "bin/rails runner '
+  device_id = Integer(%q{TRACCAR_DEVICE_ID})
+  abort(%q{Rails bus still references this Traccar device}) if Bus.exists?(traccar_device_id: device_id)
+  path = %Q{/api/devices/#{device_id}}
+  device = JSON.parse(TraccarDeviceSync.send(:request, :get, path).body)
+  abort(%q{Traccar device still belongs to a group}) unless device[%q{groupId}].to_i.zero?
+  puts TraccarDeviceSync.send(:request, :delete, path).code
+'"
+```
+
+### 저장된 ID 정정과 정류장 연결
+
+아래 첫 명령은 [ID 직접 조회](#운영-rails에서-traccar-api-조회)에서 HTTP 404를 받은 노선 그룹을 복구하는 예시다. `RAILS_ROUTE_ID`는 해당 Rails 노선 ID, `TRACCAR_GROUP_ID`는 조회한 Traccar 그룹 ID로 바꾼다. 저장된 ID가 조회한 ID와 같은 경우에만 비운다. 결과가 `true`이면 해당 노선을 재동기화한다. 정류장은 `Stop`과 `traccar_geofence_id`, 차량은 `Bus`와 `traccar_device_id`를 사용한다.
+
+```bash
+bin/kamal app exec --reuse "bin/rails runner 'route = Route.find(%q{RAILS_ROUTE_ID}); abort(%q{Traccar group ID mismatch}) unless route.traccar_group_id.to_s == %q{TRACCAR_GROUP_ID}; p route.update(traccar_group_id: nil)'"
+```
+
+새 그룹과 차량 배정을 확인한 뒤, 아래 명령으로 해당 노선의 빠진 정류장 연결을 복구한다. Geofence를 다시 만든 경우에는 `Route.find(%q{RAILS_ROUTE_ID})`를 `Stop.find(%q{RAILS_STOP_ID})`로 바꿔 해당 정류장의 연결을 복구한다. 복구를 시도한 각 줄에는 `RouteStop` ID, 성공 여부, 오류 메시지가 나온다.
+
+```bash
+bin/kamal app exec --reuse "bin/rails runner '
+  Route.find(%q{RAILS_ROUTE_ID}).route_stops.each do |route_stop|
+    group_id = route_stop.route.traccar_group_id
+    geofence_id = route_stop.stop.traccar_geofence_id
+    abort(%q{Traccar ID missing}) unless group_id.to_i.positive? && geofence_id.to_i.positive?
+    path = %Q{/api/permissions?groupId=#{group_id}&geofenceId=#{geofence_id}}
+    response = TraccarDeviceSync.send(:request, :get, path)
+    next unless JSON.parse(response.body).empty?
+    result = TraccarRouteStopLink.link(route_stop)
+    puts [route_stop.id, result.success, result.error].join(%q{ / })
+  end
+'"
+```
+
 ## 운영 데이터 초기화와 초기 데이터 입력 (제안)
 
 > **제안이며 실제 서버에서 실행해 보지 않았다.** 운영에는 시드가 없으므로(`demo:seed`는 운영에서 `abort`) 처음 채우는 일과 시험 데이터를 지우는 일은 모두 이 절을 따른다. 데이터를 지우는 작업이라 **실행 전에 백업을 먼저 하고, 무엇을 지우는지 확인한 뒤 사람이 직접 실행한다.**
@@ -470,7 +551,7 @@ bin/kamal app boot                    # db:prepare가 빈 DB 4개를 만든다(�
 4. **노선에 정류장 연결**: 노선 상세에서 정차 순서대로 추가한다(순서는 나중에 바꾸기 어렵다, `future-improvements.md` 11번).
 5. **차량**: 번호판(필수, 중복 불가)을 입력하고 **노선을 배정한다**. PIN(6자리)과 `traccar_unique_id`가 자동 생성된다.
 6. **PIN 전달**: 차량 상세의 PIN과 서버 주소를 운전자에게 전달한다. PIN은 1회용이라 쓰이면 소모되고, 분실·기기 교체는 "PIN 재발급".
-7. **확인**: Traccar 웹 UI에서 Geofence·그룹·기기 개수가 Rails의 정류장·노선·차량 수와 같은지, 승객 화면에 노선·정류장이 보이는지 본다. 어긋나면 admin의 `sync_geofence`·`sync_group`·`sync_device`로 다시 맞춘다.
+7. **확인**: [운영 Rails에서 Traccar API 조회](#운영-rails에서-traccar-api-조회)의 `all=true` 목록으로 Geofence·그룹·기기 개수를 확인해 Rails의 정류장·노선·차량 수와 비교한다. 승객 화면에 노선·정류장이 보이는지도 확인한다. 어긋나면 [상황별 복구 절차](#rails와-traccar의-자원이-어긋날-때)를 따른다.
 
 입력할 값을 미리 표로 만들어 두면 실수가 준다:
 

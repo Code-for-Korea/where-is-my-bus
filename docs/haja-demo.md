@@ -136,7 +136,7 @@ bin/rails "demo:drive[하자버스101,5,15,0,5,2,영등포구민회관.영등포
 - [ ] 노선의 정류장 순서가 시연 동선과 맞는다. 시연 정류장이 종점이 아니면 "지나갔습니다"는 그 정류장을 떠난 뒤 다음 정류장으로 가는 동안 보인다.
 - [ ] 정류장 좌표를 확인한다. 지오펜스가 30m 정사각형이라 정류장끼리 30m 이상 떨어져 있어야 하고, 시연 장소(하자센터는 영등포구 영신로 200, 하이서울유스호스텔도 같은 도로명 주소)에 가까워야 한다.
 - [ ] 모든 정류장에 지역이 있다(영등포구는 코드 `1156000000`, 운영에 적재돼 있다). 확인: `bin/kamal app exec --reuse 'bin/rails runner "p Stop.where(region_id: nil).count"'`가 0.
-- [ ] 정류장마다 Traccar 지오펜스가 있고 노선 그룹에 연결됐다. 일부만 실패했다면 관리자의 `sync_geofence`/`sync_group`으로 복구한다.
+- [ ] 정류장마다 Traccar 지오펜스가 있고 노선 그룹에 연결됐다. Geofence나 그룹, 둘 사이의 연결이 빠졌다면 [상황별 복구 절차](deployment.md#rails와-traccar의-자원이-어긋날-때)를 따른다.
 
 **2. 차량**
 
@@ -203,5 +203,5 @@ bin/kamal app exec --reuse 'bin/rails runner "Stop.where(region_id: nil).count"'
 - **`demo:drive`가 "버스를 찾을 수 없습니다"**: 시드를 먼저 실행하지 않았거나 다른 DB를 보고 있다. `bin/rails demo:seed_haja_center`를 실행한다.
 - **승객 화면이 "위치 확인 중"에서 안 넘어간다**: `docs/local-demo.md` "문제 해결"과 같은 원인(Traccar → Rails 이벤트 포워딩)이다.
 - **"이미 있는 정류장 ... 시연 정류장과 다릅니다"로 시드가 중단된다**: 같은 이름의 다른 정류장(위치 50m 초과 또는 다른 지역)이 이미 있다는 뜻이다. 시연 노선에 잘못 붙지 않도록 일부러 멈춘다. 그 정류장이 시연용이 맞다면 위치·지역을 고치고, 아니면 이름을 바꾼 뒤 다시 실행한다.
-- **재시도 중 Traccar에만 남은 자원(orphan)이 생길 수 있다**: 시드가 Traccar 오류로 재시도하는 동안 Traccar 쪽에만 group·geofence·device가 만들어질 수 있다(`AGENTS.md` 알려진 함정 3번과 같은 한계). 복구는 관리자 화면의 `sync_group`/`sync_geofence`/`sync_device`로 한다.
+- **재시도 중 Traccar에만 남은 자원(orphan)이 생길 수 있다**: 시드가 Traccar 오류로 재시도하는 동안 Traccar 쪽에만 group·geofence·device가 만들어질 수 있다(`AGENTS.md` 알려진 함정 3번과 같은 한계). [상황별 복구 절차](deployment.md#rails와-traccar의-자원이-어긋날-때)에서 Traccar에만 자원이 남았을 때의 확인 방법을 본다.
 - **지역 오류로 시드가 실패한다**: 위 "사전 준비"의 `regions:import`를 먼저 한다.
