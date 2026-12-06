@@ -109,7 +109,7 @@ Traccar만 따로 다루는 명령은 `bin/traccar [up|down|status|logs|reset]`�
 2. `bin/rails "demo:drive[1번]"`을 실행해 운행(`trips`) 한 건이 열리고 닫혔으며, 네 정류장의 진입·이탈 이벤트가 방문 기록(`stop_visits`)에 반영됐다.
 3. `Ctrl+C`로 `bin/dev`를 종료해 Rails 서버가 내려가고 `where-is-my-bus-traccar` 컨테이너가 제거되는 것을 확인했다.
 
-실제 휴대폰에서 위치를 전송하는 시험은 남아 있다. 기동에 실패하거나 이벤트가 도착하지 않으면 `bin/traccar status`와 `bin/traccar logs`부터 확인한다.
+위 검증은 macOS의 Colima에서 진행했다. Docker Desktop과 Linux 네이티브 Docker의 `bin/dev` 동작, 실제 휴대폰의 위치 전송은 확인이 남아 있다. 기동에 실패하거나 이벤트가 도착하지 않으면 `bin/traccar status`와 `bin/traccar logs`부터 확인한다.
 
 ## 초기화
 
