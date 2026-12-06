@@ -89,7 +89,7 @@ Rails 쪽 접속 정보는 환경변수가 credentials보다 우선한다.
 
 2026-12-06에 호스트 Rails와 `bin/traccar up`으로 기동한 Traccar 6.14.4에서 확인했다. [이 버전의 위치 버퍼 기본값](https://github.com/traccar/traccar/blob/v6.14.4/src/main/java/org/traccar/config/Keys.java#L348-L355)은 `server.buffering.threshold` 3,000ms이며, 로컬 설정에서 값을 바꾸지 않았다.
 
-호스트 Rails와 `bin/traccar`의 웹훅 포트를 맞췄다. Rails와 시드에는 `TRACCAR_API_BASE_URL=http://127.0.0.1:8082`, `TRACCAR_API_TOKEN=dev-traccar-api-token`, `TRACCAR_INGEST_TOKEN=dev-traccar-token`을 설정했다. `bin/rails demo:seed`로 만든 1번 차량은 고성터미널이 포함된 노선에 배정되어 있었다. 각 경우에 새 운행을 시작한 뒤 OsmAnd 포트(`5055`)에 고성터미널 영역 밖(`t₀`), 안(`t₁ = t₀ + 1초`), 밖(`t₂ = t₀ + 2초`)을 나타내는 위치 세 건을 POST했다. 각 경우의 `t₀`는 첫 전송 직전의 Unix 초에서 2초를 뺀 값으로 새로 정했다. 모든 위치 요청은 HTTP 200을 받았다.
+먼저 Rails와 시드를 실행할 셸에 `TRACCAR_API_BASE_URL=http://127.0.0.1:8082`, `TRACCAR_API_TOKEN=dev-traccar-api-token`, `TRACCAR_INGEST_TOKEN=dev-traccar-token`을 설정했다. 호스트에서 `bin/rails server -b 0.0.0.0 -p 34142`와 `RAILS_PORT=34142 bin/traccar up`을 실행했다. `bin/rails demo:seed`로 만든 1번 차량은 고성터미널이 포함된 노선에 배정되어 있었다. 각 경우에 `POST /integrations/traccar/trips/start`에 1번 차량의 `deviceId`를 넣어 새 운행을 시작한 뒤 OsmAnd 포트(`5055`)에 고성터미널 영역 밖(`t₀`), 안(`t₁ = t₀ + 1초`), 밖(`t₂ = t₀ + 2초`)을 나타내는 위치 세 건을 POST했다. 각 경우의 `t₀`는 첫 전송 직전의 Unix 초에서 2초를 뺀 값으로 새로 정했다. 모든 위치 요청은 HTTP 200을 받았다.
 
 | 위치가 도착한 순서 | Traccar 이벤트 보고서 | Rails로 온 이벤트 | Rails 방문 기록 |
 |---|---|---:|---:|
@@ -97,7 +97,7 @@ Rails 쪽 접속 정보는 환경변수가 credentials보다 우선한다.
 | `t₀ → t₂ → t₁` (약 1초 간격) | 진입 1건, 이탈 1건 | 2건 | 진입·이탈이 모두 기록된 방문 1건 |
 | `t₀ → t₂`, 7초 뒤 `t₁` | 0건 | 0건 | 0건 |
 
-짧게 늦은 `t₁`은 `t₂`보다 먼저 처리됐다. `t₂`가 처리된 뒤 도착한 `t₁`은 Traccar 위치 로그에 남았지만, 이벤트 보고서와 Rails 로그에는 진입·이탈이 없었다. 마지막 위치 전송 후 5초 이상 기다려 Rails의 `stop_visits`와 해당 기기·정류장 영역 조회 권한이 있는 로컬 계정의 이벤트 보고서(`GET /api/reports/events`)를 확인했다. 실기기의 오프라인 큐나 서버 재시작은 이 실험의 범위에 포함하지 않았다.
+짧게 늦은 `t₁`은 `t₂`보다 먼저 처리됐다. `t₂`가 처리된 뒤 도착한 `t₁`은 Traccar 위치 로그(`tmp/docker/volumes/traccar/logs/tracker-server.log`)에 남았지만, 이벤트 보고서와 Rails 로그에는 진입·이탈이 없었다. 마지막 위치 전송 후 5초 이상 기다려 Rails의 `stop_visits`와 해당 기기·정류장 영역 조회 권한이 있는 로컬 계정의 이벤트 보고서(`GET /api/reports/events`)를 확인했다. 실기기의 오프라인 큐나 서버 재시작은 이 실험의 범위에 포함하지 않았다.
 
 ## 보안
 
