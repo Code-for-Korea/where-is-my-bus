@@ -18,6 +18,7 @@ Rails.application.routes.draw do
   # 관리자
   namespace :admin do
     root "dashboard#index"
+    get "dashboard/trips/:trip_id/position", to: "dashboard#position", as: :dashboard_position
 
     resources :routes do
       member { post :sync_group }

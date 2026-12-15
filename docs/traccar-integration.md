@@ -27,6 +27,8 @@ Rails가 그 이벤트를 받아 "버스가 어느 정류장에 있는가"를 �
 모든 등록·삭제는 Rails 변경과 Traccar 호출을 한 트랜잭션으로 묶는다. Traccar가 실패하면 Rails 변경도 취소된다.
 운전자의 운행 시작·종료는 Traccar를 부르지 않으므로 Traccar 장애와 무관하게 동작한다.
 
+관리자 대시보드에서는 운행 중인 차량의 마지막 위치 수신 시각을 별도로 읽는다. Traccar의 `GET /api/positions?deviceId=...`에서 마지막 위치의 `serverTime`만 사용한다. 좌표나 위치 기록을 Rails에 저장하지 않는다. [Traccar 6.14.4 위치 API 구현](https://github.com/traccar/traccar/blob/v6.14.4/src/main/java/org/traccar/api/resource/PositionResource.java)
+
 ## 이벤트 흐름
 
 1. 관리자가 차량에 노선을 배정하면 기기가 그 노선 그룹으로 옮겨진다. 앱이 `POST /integrations/traccar/trips/start`로 운행을 시작하면 Rails가 배정된 노선으로 운행을 만든다.
