@@ -290,7 +290,7 @@
 ## 30. 허용 호스트가 소스와 deploy.yml에 이중으로 적혀 있음
 
 - **현재 방식**: 운영의 허용 호스트(`config.hosts`)에 공개 도메인과 내부 이름(`rails-app`)을 `config/environments/production.rb`에 직접 적었다. 같은 이름이 `config/deploy.yml`(`proxy.host`, `network-alias`, `EVENT_FORWARD_URL`)에도 있다.
-- **문제점**: 도메인을 바꿀 때 두 곳을 같이 고쳐야 한다. 한쪽을 빼먹으면 프록시는 통과시키는데 Rails가 403을 줘서 사이트가 막힌다. 어긋남은 `test/lib/production_hosts_test.rb`가 잡지만 CI에는 테스트 잡이 없어 로컬에서 돌려야 한다.
+- **문제점**: 도메인을 바꿀 때 두 곳을 같이 고쳐야 한다. 한쪽을 빼먹으면 프록시는 통과시키는데 Rails가 403을 줘서 사이트가 막힌다. GitHub Actions의 Rails 테스트에 포함된 `test/lib/production_hosts_test.rb`가 이 불일치를 확인한다.
 - **대안**: `deploy.yml`의 `env.clear`에서 `APP_HOST`(와 필요하면 내부 이름)를 내려 주고 `production.rb`가 읽는다. 이때 `APP_HOST`가 없으면(이미지 빌드 중) 호스트 검사를 켜지 않도록 가드가 필요하다. 또는 `config.hosts`를 아예 지운다(`docs/traccar-accessory.md` "도메인(Host) 검사").
 - **손볼 시점**: 도메인을 바꿀 때, 또는 Traccar에 별도 도메인을 둘 때.
 

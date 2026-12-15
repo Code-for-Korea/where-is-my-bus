@@ -79,11 +79,11 @@ docker compose up -d --build        # Rails + 로컬 Traccar 데모 (docs/local-
 bin/rails "demo:drive[1번]"         # 시뮬레이터로 버스 한 대 운행 (compose 안이면 docker compose exec rails ...)
 bin/rails db:prepare                # 스키마 준비 (운영에는 시드 데이터가 없다)
 bin/rails test                      # Minitest (fixtures :all, WebMock). 단일 파일: bin/rails test test/services/xxx_test.rb
-bin/ci                              # rubocop + gem/importmap audit + brakeman (CI와 같은 구성, 테스트 제외)
+bin/ci                              # 로컬 정적 검사 (rubocop + gem/importmap audit + brakeman)
 ```
 
 - 테스트 헬퍼 `sign_in_as(user)`는 실제 `POST /session`을 거친다. Traccar API는 WebMock으로 stub한다.
-- ⚠️ **CI(GitHub Actions)에는 테스트 잡이 없다** — brakeman / bundler-audit / importmap audit / rubocop만 돈다. 테스트는 로컬에서 직접 돌려야 검증된다. `driver_app`은 CI가 아예 무시하므로(`paths-ignore`) 로컬에서 `flutter test`·`flutter analyze`가 필수다.
+- GitHub Actions는 `bin/rails test`와 정적 검사를 실행한다. Flutter 잡은 없으므로 `driver_app/`을 바꿀 때는 로컬에서 `flutter test`·`flutter analyze`가 필수다. `driver_app/`만 바꾸면 `paths-ignore`에 따라 워크플로도 실행되지 않는다.
 - ⚠️ bundler-audit 결과는 **advisory DB가 오래되면 CI와 달라진다** — 로컬에서 `bundle exec bundle-audit update` 후 확인한다.
 - Traccar 접속 설정은 **환경변수 → credentials 순서**(`TRACCAR_API_BASE_URL`/`TOKEN`, `TRACCAR_INGEST_TOKEN`, `TRACCAR_SERVER_URL`). 로컬 기본값은 `compose.yaml`의 `environment`에 있다. 표는 `docs/traccar-integration.md`.
 

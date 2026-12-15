@@ -328,11 +328,11 @@ cd driver_app && flutter pub get && flutter run
 
 ```bash
 bin/rails test        # 테스트 (Minitest, 전체)
-bin/ci                # rubocop + gem/importmap audit + brakeman (CI와 같은 구성)
+bin/ci                # 로컬 정적 검사 (rubocop + gem/importmap audit + brakeman)
 bin/rubocop           # 스타일
 ```
 
-- ⚠️ **GitHub Actions CI에는 테스트 잡이 없습니다** — rubocop / brakeman / bundler-audit / importmap audit만 돕니다. 테스트는 로컬에서 직접 실행해 주세요. `driver_app`은 CI가 무시하므로 `flutter analyze`·`flutter test`도 로컬에서 실행해야 합니다.
+- GitHub Actions는 Rails 테스트와 정적 검사를 실행합니다. Flutter 잡은 없으므로 `driver_app/`을 바꾸면 로컬에서 `flutter analyze`와 `flutter test`를 실행합니다.
 - 관리자 영역은 `Admin::BaseController`에서 운영자 권한을 강제합니다.
 - AI 코딩 에이전트용 프로젝트 가이드는 [AGENTS.md](AGENTS.md)에 있습니다.
 
