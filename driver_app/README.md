@@ -42,6 +42,7 @@
 - [x] 서버 운행 시작·종료 연동, 배정 노선·이전/현재/다음 정류장 표시, 앱 재시작 시 위치 전송 자동 재개 (단위·위젯 테스트 통과)
 - [ ] iOS 시뮬레이터 e2e 시험 (아래 "iOS 시뮬레이터로 e2e 확인하기")
 - [ ] 실기기 e2e 시험 (iOS는 배포 서버 주소를 `Info.plist` 평문 HTTP 예외에 등록해야 함)
+  - Android 11 이상에서 백그라운드 위치 권한 없이 운행 시작이나 재개에 실패하면 **앱 설정 열기**를 누른다. 위치 권한을 **항상 허용**으로 바꾸고 앱으로 돌아온다. Android 11부터는 권한 팝업에 **항상 허용**이 표시되지 않아 앱 설정에서 선택한다. [Android 권한 가이드](https://developer.android.com/develop/sensors-and-location/location/permissions/background)
 - [x] 차량 등록 시 Traccar device 자동 프로비저닝
 - [x] register PIN 1회용 처리(유출 대응) — 상세는 `ISSUE.md` 참고
 - [x] 설정화면 "PIN으로 재등록" 연결

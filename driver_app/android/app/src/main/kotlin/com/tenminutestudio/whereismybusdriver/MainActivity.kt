@@ -1,7 +1,11 @@
 package com.tenminutestudio.whereismybusdriver.AOS
 
+import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
@@ -23,6 +27,23 @@ class MainActivity : FlutterActivity() {
                         )
                     }
                     result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "driver_app/location_settings").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "needsBackgroundPermission" -> result.success(
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                        checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED
+                )
+                "open" -> {
+                    try {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                        result.success(null)
+                    } catch (error: ActivityNotFoundException) {
+                        result.error("settings_unavailable", error.message, null)
+                    }
                 }
                 else -> result.notImplemented()
             }

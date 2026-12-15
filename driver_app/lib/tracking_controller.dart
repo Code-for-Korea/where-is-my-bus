@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:traccar_client_sdk/traccar_client_sdk.dart';
 
+import 'android_location_settings.dart';
 import 'api_client.dart';
 import 'driver_registration.dart';
 import 'l10n/app_strings.dart';
@@ -43,8 +44,9 @@ class TrackingController {
   static final keepTracking = ValueNotifier<bool>(true);
   static final logs = ValueNotifier<List<TrackingLogEntry>>(const []);
 
-  // 시작/종료 실패(서버 오류, 노선 미배정, 권한 거부 등) 시 UI(MainScreen)가 SnackBar로 보여줄 메시지.
+  // 운행 화면에서 표시할 오류 메시지와 백그라운드 위치 설정 안내 상태.
   static final lastError = ValueNotifier<String?>(null);
+  static final showBackgroundLocationHelp = ValueNotifier<bool>(false);
   // 서버가 보는 버스 위치(이전·현재·다음 정류장). 운행 중이 아니거나 아직 조회 전이면 null.
   static final position = ValueNotifier<TripPosition?>(null);
 
@@ -89,6 +91,7 @@ class TrackingController {
   static Future<void> forceStop() async {
     _syncTimer?.cancel();
     _epoch++;
+    _reportError(null);
     if (_onDuty) {
       final adminUrl = DriverRegistration.adminUrl;
       final deviceId = DriverRegistration.deviceId;
@@ -124,7 +127,7 @@ class TrackingController {
     _epoch = 0;
     isTracking.value = false;
     position.value = null;
-    lastError.value = null;
+    _reportError(null);
     logs.value = const [];
     lastSentAt = null;
   }
@@ -145,7 +148,7 @@ class TrackingController {
     if (_busy) return;
     _busy = true;
     _epoch++;
-    lastError.value = null;
+    _reportError(null);
     try {
       if (_onDuty) {
         await _stopDuty();
@@ -159,6 +162,7 @@ class TrackingController {
   }
 
   static Future<void> _startDuty() async {
+    final epoch = _epoch;
     final adminUrl = DriverRegistration.adminUrl;
     final deviceId = DriverRegistration.deviceId;
     if (adminUrl == null || deviceId == null) return;
@@ -167,7 +171,7 @@ class TrackingController {
     try {
       trip = await ApiClient.startTrip(adminUrl: adminUrl, deviceId: deviceId);
     } on ApiException catch (e) {
-      lastError.value = e.message;
+      _reportError(e.message);
       return;
     }
 
@@ -176,9 +180,8 @@ class TrackingController {
       sending = await _startSdk();
     } catch (e) {
       debugPrint('TrackingController: start failed: $e');
-      // GPS 권한 거부 등 SDK 자체 실패 — 서버에는 운행이 이미 열렸으므로 되돌리고(실패해도 다음 동기화가 서버 상태를 따른다)
-      // 상태는 그대로 두고 UI(SnackBar)에 사유를 보여준다.
-      lastError.value = AppStrings.startFailedPermission;
+      await _showLocationStartError(epoch);
+      // 서버에는 운행이 이미 열렸으므로 되돌린다. 실패해도 다음 동기화가 서버 상태를 따른다.
       try {
         await ApiClient.endTrip(adminUrl: adminUrl, deviceId: deviceId);
       } on ApiException catch (_) {}
@@ -188,8 +191,30 @@ class TrackingController {
     position.value = trip.position;
     _setOnDuty(true);
     // 서버 운행은 열렸는데 위치 전송이 안 켜진 것으로 보이면 운행은 유지하고 운전자에게 알린다 (오판으로 정상 운행을 끊지 않는다).
-    if (!sending) lastError.value = AppStrings.locationUnstable;
+    _updateLocationFeedback(sending);
     unawaited(_requestBatteryExemption());
+  }
+
+  static void _updateLocationFeedback(bool sending) {
+    showBackgroundLocationHelp.value = false;
+    if (!sending) lastError.value = AppStrings.locationUnstable;
+  }
+
+  static void _reportError(String? message) {
+    showBackgroundLocationHelp.value = false;
+    lastError.value = message;
+  }
+
+  static Future<void> _showLocationStartError(int epoch) async {
+    final needsPermission = await AndroidLocationSettings.needsBackgroundPermission();
+    if (epoch != _epoch) return;
+    lastError.value = null;
+    showBackgroundLocationHelp.value = needsPermission;
+    if (!needsPermission) lastError.value = AppStrings.startFailedPermission;
+  }
+
+  static Future<void> openLocationSettings() async {
+    if (await AndroidLocationSettings.open()) showBackgroundLocationHelp.value = false;
   }
 
   /// Android 절전(Doze·제조사 배터리 관리)에 걸리면 한동안 되다가 멈춘다 — 배터리 최적화 예외를 시스템 팝업으로 요청한다.
@@ -212,7 +237,7 @@ class TrackingController {
     try {
       await ApiClient.endTrip(adminUrl: adminUrl, deviceId: deviceId);
     } on ApiException catch (e) {
-      lastError.value = e.message; // 서버가 종료를 확인하지 않았으므로 운행 중 상태 그대로 둔다 — 다시 누르면 재시도
+      _reportError(e.message); // 서버가 종료를 확인하지 않았으므로 운행 중 상태 그대로 둔다 — 다시 누르면 재시도
       return;
     }
 
@@ -220,7 +245,7 @@ class TrackingController {
       await _sdk.stop();
     } catch (e) {
       debugPrint('TrackingController: stop failed: $e');
-      lastError.value = AppStrings.stopFailedError; // 서버 운행은 이미 종료됐다 — 서버가 보내는 위치는 무시된다
+      _reportError(AppStrings.stopFailedError); // 서버 운행은 이미 종료됐다 — 서버가 보내는 위치는 무시된다
     }
     _setOnDuty(false);
   }
@@ -314,12 +339,12 @@ class TrackingController {
     debugPrint('TrackingController: sending stopped while on duty, restarting');
     // 복구하는 동안 syncWithServer가 끼어들어 stop한 직후 다시 켜지는 일이 없도록 toggle과 같이 _busy로 막는다.
     _busy = true;
-    _epoch++;
+    final epoch = ++_epoch;
     try {
-      if (!await _startSdk()) lastError.value = AppStrings.locationUnstable;
+      _updateLocationFeedback(await _startSdk());
     } catch (e) {
       debugPrint('TrackingController: recover failed: $e');
-      lastError.value = AppStrings.startFailedPermission; // 조용히 넘어가면 운행 중으로 보이는데 위치가 안 나간다
+      await _showLocationStartError(epoch);
     } finally {
       _busy = false;
       _epoch++;
@@ -371,16 +396,17 @@ class TrackingController {
   }
 
   static Future<void> _resume() async {
+    final epoch = _epoch;
     final bool sending;
     try {
       sending = await _startSdk();
     } catch (e) {
       debugPrint('TrackingController: resume failed: $e');
-      lastError.value = AppStrings.startFailedPermission;
+      await _showLocationStartError(epoch);
       return;
     }
     _setOnDuty(true);
-    if (!sending) lastError.value = AppStrings.locationUnstable;
+    _updateLocationFeedback(sending);
   }
 
   static Future<void> _endLocally() async {
@@ -390,7 +416,7 @@ class TrackingController {
       debugPrint('TrackingController: stop (server ended) failed: $e');
     }
     _setOnDuty(false);
-    lastError.value = AppStrings.tripEndedByServer;
+    _reportError(AppStrings.tripEndedByServer);
   }
 }
 

@@ -3,12 +3,15 @@
 
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:whereismybusapp/api_client.dart';
 import 'package:whereismybusapp/l10n/app_strings.dart';
+import 'package:whereismybusapp/l10n/language_settings.dart';
 import 'package:whereismybusapp/main.dart';
 import 'package:whereismybusapp/tracking_controller.dart';
 
@@ -31,6 +34,80 @@ Future<void> _openMain(WidgetTester tester, {String? routeName = '1번 노선', 
 void main() {
   setUp(TrackingController.resetForTest);
   tearDown(TrackingController.resetForTest);
+
+  testWidgets('백그라운드 위치 권한 안내에서 앱 설정을 열 수 있다', (tester) async {
+    const channel = MethodChannel('driver_app/location_settings');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <String>[];
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (calls.length == 1) throw PlatformException(code: 'settings_unavailable');
+      return null;
+    });
+    await _openMain(tester);
+
+    TrackingController.showBackgroundLocationHelp.value = true;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text(AppStrings.backgroundLocationPermissionRequired), findsOneWidget);
+    expect(calls, isEmpty);
+
+    await LanguageSettings.setLanguage(AppLanguage.ko);
+    addTearDown(() => LanguageSettings.setLanguage(null));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.backgroundLocationPermissionRequired), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.openAppSettings), findsOneWidget);
+
+    await tester.tap(find.text(AppStrings.openAppSettings));
+    expect(calls, ['open']);
+    await tester.pump();
+    expect(find.text(AppStrings.openAppSettings), findsOneWidget);
+
+    await tester.tap(find.text(AppStrings.openAppSettings));
+    expect(calls, ['open', 'open']);
+    await tester.pump();
+    expect(find.text(AppStrings.openAppSettings), findsNothing);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('새 알림이 나오면 이전 위치 권한 안내가 사라진다', (tester) async {
+    await _openMain(tester);
+
+    TrackingController.showBackgroundLocationHelp.value = true;
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.backgroundLocationPermissionRequired), findsOneWidget);
+
+    ApiClient.client = MockClient((_) async => http.Response('{"error":"no_route_assigned"}', 422));
+    await TrackingController.toggle();
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.backgroundLocationPermissionRequired), findsNothing);
+    expect(find.text(AppStrings.noRouteAssignedError), findsOneWidget);
+  });
+
+  testWidgets('재등록 화면에 이전 위치 권한 안내가 따라가지 않는다', (tester) async {
+    await _openMain(tester);
+
+    TrackingController.showBackgroundLocationHelp.value = true;
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.openAppSettings), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.settingsTitle), findsOneWidget);
+    expect(find.text(AppStrings.openAppSettings), findsNothing);
+
+    final reregister = find.text(AppStrings.reregisterLabel);
+    await tester.scrollUntilVisible(reregister, 240);
+    await tester.tap(reregister);
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.onboardingSubtitle), findsOneWidget);
+    expect(find.text(AppStrings.openAppSettings), findsNothing);
+    expect(TrackingController.showBackgroundLocationHelp.value, isFalse);
+  });
 
   testWidgets('배정된 노선 이름을 보여준다', (tester) async {
     await _openMain(tester);

@@ -4,6 +4,7 @@ import '../api_client.dart';
 import '../app_colors.dart';
 import '../driver_registration.dart';
 import '../l10n/app_strings.dart';
+import '../l10n/language_settings.dart';
 import '../tracking_controller.dart';
 import '../widgets/icon_chip_button.dart';
 import '../widgets/info_modal.dart';
@@ -79,6 +80,30 @@ class _MainScreenState extends State<MainScreen> {
                     builder: (context, tracking, _) => Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        ListenableBuilder(
+                          listenable: Listenable.merge([
+                            TrackingController.showBackgroundLocationHelp,
+                            LanguageSettings.settingsVersion,
+                          ]),
+                          builder: (context, _) {
+                            if (!TrackingController.showBackgroundLocationHelp.value) {
+                              return const SizedBox.shrink();
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
+                              child: MaterialBanner(
+                                backgroundColor: p.warnSoft,
+                                content: Text(AppStrings.backgroundLocationPermissionRequired),
+                                actions: [
+                                  TextButton(
+                                    onPressed: TrackingController.openLocationSettings,
+                                    child: Text(AppStrings.openAppSettings),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
                         TrackButton(tracking: tracking, onTap: TrackingController.toggleTracking),
                         const SizedBox(height: 22),
                         Padding(
