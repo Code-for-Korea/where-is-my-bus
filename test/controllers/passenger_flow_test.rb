@@ -40,11 +40,12 @@ class PassengerFlowTest < ActionDispatch::IntegrationTest
     assert_select "button[disabled]", text: "서비스 준비 중"
   end
 
-  test "the about page keeps its copy and lists the routes with service" do
+  test "the about page explains arrival information and lists the routes with service" do
     get about_path
 
     assert_response :ok
     assert_select "h1", text: "내 버스는 언제올까?"
+    assert_select "p", text: /도착 예상 시간.*예상 시간을 계산할 수 없으면 남은 정류장 수/
     assert_select "li", text: /1번 노선/
     assert_select "button[data-action='click->bus-selector#open']", text: "버스 노선 확인"
   end
