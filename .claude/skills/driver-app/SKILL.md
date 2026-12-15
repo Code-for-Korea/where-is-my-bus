@@ -38,7 +38,7 @@ description: "When working on the driver_app/ (bus driver Flutter app) — alway
 
 | 엔드포인트 | 앱 쪽 처리 |
 |---|---|
-| `POST /integrations/traccar/register` `{ pin }` | `200 { traccarServerUrl, deviceId, busNumber, licensePlate, route }`. `401` PIN 불일치 / `409` PIN 1회용 소모 / `429` IP당 5회 실패 15분 잠금. `ApiClient.register()`가 각각 사람이 읽을 메시지로 바꿔 `ApiException`으로 던지고 온보딩 화면이 SnackBar로 노출 |
+| `POST /integrations/traccar/register` `{ pin }` | `200 { traccarServerUrl, deviceId, busNumber, licensePlate, route }`. `401` PIN 불일치 / `409` PIN 1회용 소모 / `429` IP별 첫 실패 후 15분 안에 5번 틀리면 남은 시간 동안 등록 제한. `ApiClient.register()`가 각각 사람이 읽을 메시지로 바꿔 `ApiException`으로 던지고 온보딩 화면이 SnackBar로 노출 |
 | `GET /integrations/traccar/bus?deviceId=` | `{ busNumber, licensePlate, route, activeTrip }`. `ApiClient.fetchBusInfo()`는 실패 시 `null` |
 | `POST /integrations/traccar/trips/start` `{ deviceId }` | `{ trip }`, 이미 운행 중이면 같은 운행(멱등). `422 no_route_assigned` / `404 unknown_device` |
 | `POST /integrations/traccar/trips/end` `{ deviceId }` | `{ ended }`, 진행 중 운행이 없어도 `200` |

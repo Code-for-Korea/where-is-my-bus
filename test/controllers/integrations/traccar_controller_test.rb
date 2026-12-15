@@ -19,6 +19,50 @@ class Integrations::TraccarControllerTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_pin", response.parsed_body["error"]
   end
 
+  %i[memory_store solid_cache_store].each do |cache_store|
+    test "register locks out only the requesting IP until expiry with #{cache_store}" do
+      freeze_time
+      with_cache_store(cache_store) do
+        post integrations_traccar_register_path, params: { pin: "000000" }
+        assert_response :unauthorized
+
+        travel 10.minutes
+        4.times do
+          post integrations_traccar_register_path, params: { pin: "000000" }
+          assert_response :unauthorized
+        end
+
+        travel 5.minutes - 1.second
+        post integrations_traccar_register_path, params: { pin: buses(:one).pin }
+        assert_response :too_many_requests
+        assert_equal "too_many_attempts", response.parsed_body["error"]
+        assert_nil buses(:one).reload.pin_registered_at
+
+        post integrations_traccar_register_path, params: { pin: buses(:two).pin },
+          env: { "REMOTE_ADDR" => "198.51.100.42" }
+        assert_response :ok
+
+        travel 1.second
+        post integrations_traccar_register_path, params: { pin: buses(:one).pin }
+        assert_response :ok
+      end
+    end
+
+    test "register resets failures after a successful registration with #{cache_store}" do
+      with_cache_store(cache_store) do
+        [ buses(:one), buses(:two) ].each do |bus|
+          4.times do
+            post integrations_traccar_register_path, params: { pin: "000000" }
+            assert_response :unauthorized
+          end
+
+          post integrations_traccar_register_path, params: { pin: bus.pin }
+          assert_response :ok
+        end
+      end
+    end
+  end
+
   test "register rejects a pin that was already used" do
     buses(:one).update!(pin_registered_at: Time.current)
 
@@ -98,5 +142,15 @@ class Integrations::TraccarControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
     assert_equal "unknown_device", response.parsed_body["error"]
+  end
+
+  private
+
+  def with_cache_store(cache_store)
+    original_store = Rails.cache
+    Rails.cache = ActiveSupport::Cache.lookup_store(cache_store, namespace: name)
+    yield
+  ensure
+    Rails.cache = original_store
   end
 end
