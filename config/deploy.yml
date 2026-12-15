@@ -78,7 +78,7 @@ aliases:
   logs: app logs -f
   dbc: app exec --interactive --reuse "bin/rails dbconsole --include-password"
 
-# SQLite 4개(production, cache, queue, cable)와 Active Storage 파일은 컨테이너 밖 호스트 디렉터리에 둔다.
+# SQLite 4개(production, cache, queue, cable)는 컨테이너 밖 호스트 디렉터리에 둔다.
 # 컨테이너·이미지를 바꿔도 데이터가 남고 호스트에서 바로 백업한다(bin/backup-storage).
 # 최초 1회 호스트에서: sudo mkdir -p /var/lib/where-is-my-bus/storage && sudo chown 1000:1000 /var/lib/where-is-my-bus/storage
 # (컨테이너는 uid 1000 rails 사용자로 돈다. 권한이 없으면 db:prepare가 실패해 부팅하지 못한다.)

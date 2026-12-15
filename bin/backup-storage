@@ -2,7 +2,7 @@
 # 호스트에서 실행하는 백업 스크립트 (컨테이너 안이 아님). 사용법과 복원은 docs/deployment.md.
 #
 # 실행 중인 SQLite 파일을 cp 하면 쓰는 도중에 복사돼 깨질 수 있으므로 `sqlite3 .backup`으로
-# 일관된 스냅샷을 만들고, 무결성을 확인한 뒤 gzip 한다. Active Storage 등 SQLite 외 파일은 tar로 묶는다.
+# 일관된 스냅샷을 만들고, 무결성을 확인한 뒤 gzip 한다. SQLite 외 일반 파일은 tar로 묶는다.
 #
 #   STORAGE_DIR  원본 (기본 /var/lib/where-is-my-bus/storage)
 #   BACKUP_DIR   백업 위치 (기본 /var/backups/where-is-my-bus)
@@ -37,7 +37,7 @@ for db in "$STORAGE_DIR"/*.sqlite3; do
   count=$((count + 1))
 done
 
-# SQLite 외 파일(Active Storage 업로드 등). -wal/-shm 은 .backup 이 이미 반영했으므로 제외한다.
+# SQLite 외 일반 파일. -wal/-shm 은 .backup 이 이미 반영했으므로 제외한다.
 others=()
 while IFS= read -r -d '' file; do others+=("${file#"$STORAGE_DIR"/}"); done < <(
   find "$STORAGE_DIR" -type f ! -name '*.sqlite3' ! -name '*.sqlite3-*' ! -name '.keep' -print0
