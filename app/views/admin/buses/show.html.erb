@@ -24,6 +24,9 @@
         <%= link_to trip.route.name, admin_route_path(trip.route), class: "hover:underline" %> 운행 중
         <span class="text-gray-400 font-normal">(<%= trip.started_at.in_time_zone.strftime("%m-%d %H:%M") %> 시작)</span>
       </div>
+      <%= button_to "운행 종료", finish_trip_admin_bus_path(@bus), method: :post, params: { trip_id: trip.id },
+            form: { data: { turbo_confirm: "이 차량의 운행을 종료하시겠습니까?" }, class: "mt-2" },
+            class: "text-sm text-red-600 hover:underline cursor-pointer" %>
     <% else %>
       <div class="font-medium text-gray-400">운행 중이 아닙니다</div>
     <% end %>

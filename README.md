@@ -345,7 +345,7 @@ bin/rubocop           # 스타일
 - ✅ Android 실기기(Galaxy A51, Android 13)로 폰 → Traccar → Geofence → Rails 방문 기록까지 시험
 - ⬜ iOS 실기기 시험, 백그라운드·화면 꺼짐·배터리·GPS 오차 검증
 - ⬜ 운영 배포(Kamal 설정 확정), 운영 주소·https 설정
-- ⬜ Trip 자동 종료 — 운전자가 종료를 누르지 않으면 운행이 열린 채 남음 ([docs/future-improvements.md](docs/future-improvements.md) 3번)
+- ⬜ Trip 자동 종료 — 지금은 운전자가 앱에서 종료하거나 운영자가 차량 상세에서 종료 ([docs/future-improvements.md](docs/future-improvements.md) 3번)
 - ⬜ 운행 시작·종료 API 인증 강화 — 현재는 `deviceId`만으로 인증 (같은 문서 2번)
 - ⬜ 운전자 앱: 정류장 크라우드소싱 등록 화면, 앱스토어/플레이스토어 배포 파이프라인
 - ⬜ 비밀번호 재설정 메일 발송 설정(SMTP / 개발용 letter_opener)
