@@ -47,8 +47,8 @@ module Admin
       end
     end
 
-    # 완전 롤백 정책 하에서는 동기화 실패한 채로 저장된 노선이 생기지 않으므로, 이 액션은
-    # Traccar 콘솔에서 group을 수동으로 지우는 등의 드리프트가 생겼을 때 다시 맞추는 "재동기화" 용도다.
+    # Traccar 그룹을 Rails 값으로 다시 맞춘다.
+    # 자원이 삭제됐으면 docs/deployment.md "Rails와 Traccar의 자원이 어긋날 때"를 따른다.
     def sync_group
       result = RouteRegistration.update(@route, {})
       if result.success?

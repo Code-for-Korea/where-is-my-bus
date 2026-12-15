@@ -40,7 +40,8 @@ module Admin
       end
     end
 
-    # 드리프트(Traccar 콘솔에서 geofence를 수동 삭제 등) 복구용 재동기화.
+    # Traccar Geofence를 Rails 값으로 다시 맞춘다.
+    # 자원이 삭제됐으면 docs/deployment.md "Rails와 Traccar의 자원이 어긋날 때"를 따른다.
     def sync_geofence
       result = StopRegistration.update(@stop, {})
       if result.success?

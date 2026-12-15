@@ -30,8 +30,8 @@ Route/Stop/RouteStop/Bus의 생성·수정·삭제는 **Rails 변경과 Traccar 
 - 새 모델을 Traccar와 묶으려면 `TraccarRegistration`을 상속해 `manages 모델, with: Traccar서비스`로 선언한다. 호출 방식이 다르면 `sync`/`unsync`를 재정의한다(`BusRegistration`, `RouteStopRegistration` 참고). 컨트롤러에서 `save`와 Traccar 호출을 직접 풀어 쓰지 않는다.
 - **먼저 commit하고 Traccar를 나중에 호출하는 구조로 바꾸지 않는다.** 롤백 후 재시도가 막히는 버그의 원인이었다.
 - `BusRegistration#sync`는 device sync 뒤 배정된 노선이 있으면 `TraccarDeviceGroup.assign`, 배정이 풀렸으면 `clear`를 호출한다. 그래서 **운행 시작·종료가 Traccar와 무관**하고 Traccar 장애 중에도 운전자는 운행을 시작·종료할 수 있다. 이 분리를 깨서 `Trip*`에서 Traccar를 부르게 하지 않는다.
-- ⚠️ **외부 HTTP는 롤백되지 않는다.** Traccar 생성은 성공했는데 응답 파싱 실패(`JSON::ParserError`)로 failure가 반환되면 Rails 레코드는 롤백되고 Traccar에만 자원이 남는 orphan이 생긴다. 이 경우 Rails 레코드가 없으므로 sync 액션으로 복구할 수 없다 — Traccar 콘솔에서 삭제하거나 별도 reconciliation이 필요하다.
-- Rails 레코드와 Traccar ID는 남아 있는데 Traccar 쪽 상태가 어긋난 경우는 admin 수동 sync 액션으로 복구한다: `sync_group`(routes) / `sync_geofence`(stops) / `sync_device`(buses). id가 남은 채 Traccar 자원이 이미 삭제됐다면 sync가 update(PUT) 분기로 가서 실패한다 — Rails 콘솔에서 해당 `traccar_*_id`를 nil로 리셋한 뒤 sync(create 경로)를 실행한다. group을 다시 만들었다면 각 노선 정류장의 permission 연결은 `RouteStop`을 다시 등록(제거 후 추가)해야 복원된다.
+- ⚠️ **외부 HTTP는 롤백되지 않는다.** 응답 시간 초과나 파싱 오류로 Rails가 실패를 보고한 요청도 Traccar에 반영됐을 수 있다. Rails에만 레코드가 있거나 Traccar에만 자원이 남을 수 있다. 기존 ID와 노선·정류장·차량의 관계를 확인하고 [상황별 복구 절차](../../../docs/deployment.md#rails와-traccar의-자원이-어긋날-때)를 따른다.
+- 존재하지 않는 ID로 보낸 수정 요청도 성공할 수 있다. 실측은 `docs/traccar-integration.md` "자원 복구 응답 (실측)" 참고.
 - `RouteStop`은 생성·삭제만 지원한다. 정차 순서 변경(update)은 미지원이다(`docs/future-improvements.md` 11번).
 - 트레이드오프: Traccar 서버가 죽으면 **Traccar sync가 필요한 admin 작업**(노선·정류장·정차·차량의 생성·수정·삭제, 노선 배정 변경)이 실패하고 화면에 사유가 표시된다. 운행 시작·종료와 승객 화면은 계속 동작한다. 실패는 `render_failure`로 422 + 폼 에러 표시(Result failure)이며 예기치 않은 예외까지 막지는 않는다.
 
@@ -57,7 +57,7 @@ Route/Stop/RouteStop/Bus의 생성·수정·삭제는 **Rails 변경과 Traccar 
 - `TripFinisher`는 종료 때 열린 방문 기록을 종료 시각으로 닫는다(마지막 정류장 이탈 이벤트가 종료보다 늦게 오면 무시되기 때문).
 - ⚠️ `deviceId`(= `traccar_unique_id`)만으로 운행 시작·종료를 인증한다. 기기별 토큰은 후속 과제(`docs/future-improvements.md` 2번).
 - 설정 우선순위: `ENV["TRACCAR_INGEST_TOKEN"]` → `credentials[:traccar][:ingest_token]` → **`Rails.env.local?`일 때만** 개발 기본값(`dev-traccar-token`). 운영 미설정이면 fail-closed. `traccarServerUrl`은 `ENV["TRACCAR_SERVER_URL"]` → credentials → 로컬 `http://localhost:5055`.
-- 실측 동작(위치 시각이 과거면 이벤트가 안 만들어짐, permission 중복 POST 허용, 서비스 토큰 계정은 목록 API가 비어 있음 등)은 `docs/traccar-integration.md` "알아둘 동작".
+- 실측 동작(위치 시각이 과거면 이벤트가 안 만들어짐, 그룹·Geofence 재연결 전 조회, 기본 목록에 없는 자원은 `all=true`로 확인 등)은 `docs/traccar-integration.md` "알아둘 동작".
 
 ## 테스트 패턴 (Minitest + WebMock)
 
