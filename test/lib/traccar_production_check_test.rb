@@ -27,7 +27,15 @@ class TraccarProductionCheckTest < ActiveSupport::TestCase
     }
   }.freeze
 
-  DEV_URLS = %w[http://dev-box.iptime.org:8082 http://localhost:8082 http://127.0.0.1:5055 http://LOCALHOST:5055].freeze
+  DEV_URLS = %w[
+    http://dev-box.iptime.org:8082
+    https://IPTIME.ORG.
+    http://nested.dev-box.iptime.org:8082
+    http://localhost:8082
+    http://127.0.0.1:5055
+    http://LOCALHOST.:5055
+    http://dev.localhost:5055
+  ].freeze
 
   # 기본 인자는 실제 ENV와 Rails.application.credentials라서 이 PC의 환경에 따라 결과가 달라진다. 항상 명시해서 부른다.
   def problems(env: {}, credentials: {})
@@ -89,6 +97,13 @@ class TraccarProductionCheckTest < ActiveSupport::TestCase
     end
   end
 
+  test "스킴이나 앞뒤 여백과 상관없이 실제 개발 호스트는 거부한다" do
+    urls = [ "localhost:8082", "127.0.0.1:5055", "dev-box.iptime.org:8082", " http://localhost:8082\n" ]
+    urls.each do |url|
+      assert_equal [ "api_base_url가 개발 서버를 가리킴(#{url})" ], problems(env: VALID_ENV.merge("TRACCAR_API_BASE_URL" => url))
+    end
+  end
+
   test "운영 주소는 거부하지 않는다" do
     api_base_urls = %w[http://where-is-my-bus-traccar:8082 https://traccar.example.org]
     # 첫 배포의 평문 5055와 HTTPS 전환 뒤 서브도메인. HTTPS를 필수로 바꾸면 평문 항목을 이 목록에서 뺀다.
@@ -96,6 +111,35 @@ class TraccarProductionCheckTest < ActiveSupport::TestCase
 
     api_base_urls.each { |url| assert_empty problems(env: VALID_ENV.merge("TRACCAR_API_BASE_URL" => url)), url }
     server_urls.each { |url| assert_empty problems(env: VALID_ENV.merge("TRACCAR_SERVER_URL" => url)), url }
+  end
+
+  test "개발 호스트 이름과 비슷하거나 경로에 포함된 문자열은 운영 주소를 막지 않는다" do
+    urls = %w[
+      https://localhost-bus.example.org
+      http://iptime.org.example.org:8082
+      https://traccar.example.org/127.0.0.1
+      https://traccar.example.org/api?from=iptime.org
+    ]
+
+    %w[TRACCAR_API_BASE_URL TRACCAR_SERVER_URL].each do |env_key|
+      urls.each { |url| assert_empty problems(env: VALID_ENV.merge(env_key => url)), "#{env_key}=#{url}" }
+    end
+  end
+
+  test "형식이 깨져 호스트를 읽을 수 없는 개발 주소도 기존대로 거부한다" do
+    urls = [
+      "http://localhost:8082/a b", "localhost:abc", "http:localhost:8082", "http:/localhost:8082",
+      "http:///localhost:8082", "https:///127.0.0.1", "http://:8082/localhost"
+    ]
+    urls.each do |url|
+      assert_equal [ "api_base_url가 개발 서버를 가리킴(#{url})" ], problems(env: VALID_ENV.merge("TRACCAR_API_BASE_URL" => url))
+    end
+  end
+
+  test "파싱할 수 없는 주소가 있어도 다른 설정 문제를 보고한다" do
+    env = VALID_ENV.except("TRACCAR_INGEST_TOKEN").merge("TRACCAR_SERVER_URL" => "not a url")
+
+    assert_includes problems(env: env), "ingest_token 없음"
   end
 
   test "여러 문제는 없음, 개발용 토큰, 개발 서버 순서로 한꺼번에 알려 준다" do
