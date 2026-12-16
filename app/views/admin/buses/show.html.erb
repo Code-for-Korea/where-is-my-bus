@@ -66,6 +66,8 @@
     <div class="font-medium"><%= @bus.updated_at.in_time_zone.strftime("%Y-%m-%d %H:%M") %></div>
   </div>
 
+  <%= render "admin/shared/deletion_restriction", record: @bus %>
+
   <div class="flex items-center gap-3 pt-2 border-t border-gray-100">
     <%= link_to "수정", edit_admin_bus_path(@bus),
           class: "px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700" %>

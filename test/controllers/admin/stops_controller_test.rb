@@ -87,6 +87,16 @@ class Admin::StopsControllerTest < ActionDispatch::IntegrationTest
     assert_requested put
   end
 
+  test "show explains when visits prevent deleting the stop" do
+    get admin_stop_path(stops(:terminal))
+    assert_response :success
+    assert_select '[data-role="deletion-restriction"]', text: /방문 기록/
+
+    get admin_stop_path(stops(:school))
+    assert_response :success
+    assert_select '[data-role="deletion-restriction"]', count: 0
+  end
+
   test "destroy is refused when the stop has visit records and leaves the geofence alone" do
     assert_no_difference -> { Stop.count } do
       delete admin_stop_path(stops(:terminal))

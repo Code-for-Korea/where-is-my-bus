@@ -155,6 +155,16 @@ class Admin::BusesControllerTest < ActionDispatch::IntegrationTest
     assert_nil bus.pin_registered_at
   end
 
+  test "show explains when finished trips prevent deleting the bus" do
+    get admin_bus_path(buses(:two))
+    assert_response :success
+    assert_select '[data-role="deletion-restriction"]', text: /운행 기록/
+
+    get admin_bus_path(Bus.create!(license_plate: "경남70가0099"))
+    assert_response :success
+    assert_select '[data-role="deletion-restriction"]', count: 0
+  end
+
   test "destroy is refused when the bus has trips and leaves the device alone" do
     assert_no_difference -> { Bus.count } do
       delete admin_bus_path(buses(:one))

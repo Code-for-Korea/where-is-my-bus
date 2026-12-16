@@ -108,6 +108,16 @@ class Admin::RoutesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "새 이름", route.reload.name
   end
 
+  test "show explains when trips and assigned buses prevent deleting the route" do
+    get admin_route_path(routes(:one))
+    assert_response :success
+    assert_select '[data-role="deletion-restriction"]', text: /운행 기록.*배정된 차량/
+
+    get admin_route_path(Route.create!(name: "삭제 가능한 노선"))
+    assert_response :success
+    assert_select '[data-role="deletion-restriction"]', count: 0
+  end
+
   test "destroy is refused with a reason when the route has trips" do
     assert_no_difference -> { Route.count } do
       delete admin_route_path(routes(:one))
