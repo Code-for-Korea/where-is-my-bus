@@ -1,4 +1,4 @@
-// 스모크 테스트: 스플래시 → (미등록)온보딩 / (등록됨)메인 → 설정 화면 진입까지 확인.
+// 스모크 테스트: 스플래시 → (미등록)온보딩 / (등록됨)메인 → 설정 → 상태보기.
 // 스플래시 스피너가 무한 애니메이션이라 pumpAndSettle 대신 명시적 pump(duration)으로 진행시킨다.
 
 import 'package:flutter/material.dart';
@@ -24,7 +24,7 @@ void main() {
     expect(find.text(AppStrings.registerButton), findsOneWidget);
   });
 
-  testWidgets('등록된 상태면 메인 화면에서 설정 화면으로 이동한다', (WidgetTester tester) async {
+  testWidgets('등록된 상태면 설정의 상태보기에서 추적 상태를 확인한다', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({
       'admin_url': 'busadmin.gimhae.go.kr',
       'device_id': 'gimhae-13-a8f3c2',
@@ -41,5 +41,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.languageLabel), findsOneWidget);
+
+    await tester.tap(find.text(AppStrings.statusViewLabel));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.trackingStatusLabel), findsOneWidget);
+    expect(find.text(AppStrings.keepTrackingStatusLabel), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^(마지막 전송|Last sent)$')), findsNothing);
   });
 }

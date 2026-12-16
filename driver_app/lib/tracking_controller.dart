@@ -48,8 +48,6 @@ class TrackingController {
   // 서버가 보는 버스 위치(이전·현재·다음 정류장). 운행 중이 아니거나 아직 조회 전이면 null.
   static final position = ValueNotifier<TripPosition?>(null);
 
-  static DateTime? lastSentAt;
-
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     keepTracking.value = prefs.getBool(_kKeepTracking) ?? true;
@@ -126,7 +124,6 @@ class TrackingController {
     position.value = null;
     lastError.value = null;
     logs.value = const [];
-    lastSentAt = null;
   }
 
   static Future<void> setKeepTracking(bool value) async {
@@ -331,7 +328,6 @@ class TrackingController {
     isTracking.value = onDuty;
     final now = DateTime.now();
     if (onDuty) {
-      lastSentAt = now;
       _syncTimer?.cancel();
       _syncTimer = Timer.periodic(_syncInterval, (_) => unawaited(syncWithServer()));
     } else {

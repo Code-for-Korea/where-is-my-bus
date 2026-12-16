@@ -26,20 +26,10 @@ class StatusScreen extends StatelessWidget {
           builder: (context, keepTracking, _) => ListView(
             padding: const EdgeInsets.fromLTRB(22, 16, 22, 20),
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: _StatusCard(
-                      label: AppStrings.trackingStatusLabel,
-                      value: tracking ? AppStrings.trackingActiveState : AppStrings.trackingIdleState,
-                      ok: tracking,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _StatusCard(label: AppStrings.lastSentLabel, value: _lastSentLabel()),
-                  ),
-                ],
+              _StatusCard(
+                label: AppStrings.trackingStatusLabel,
+                value: tracking ? AppStrings.trackingActiveState : AppStrings.trackingIdleState,
+                ok: tracking,
               ),
               const SizedBox(height: 10),
               Row(
@@ -47,7 +37,7 @@ class StatusScreen extends StatelessWidget {
                   Expanded(
                     child: _StatusCard(
                       label: AppStrings.routeLabel,
-                      value: DriverRegistration.routeName ?? AppStrings.lastSentNever,
+                      value: DriverRegistration.routeName ?? AppStrings.positionNone,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -118,12 +108,6 @@ class StatusScreen extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _lastSentLabel() {
-    final lastSentAt = TrackingController.lastSentAt;
-    if (lastSentAt == null) return AppStrings.lastSentNever;
-    return AppStrings.lastSentSecondsAgo(DateTime.now().difference(lastSentAt).inSeconds);
   }
 
   String _formatTime(DateTime time) {
