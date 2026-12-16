@@ -56,7 +56,7 @@ class StopVisitRecorder
   def record_exit(trip, stop)
     return ignored(:duplicate) if StopVisit.exists?(exited_event_id: event_key)
 
-    # 운행을 정류장 안에서 시작하면 진입 이벤트가 없으므로 열린 방문 기록이 없을 수 있다 (개선점 20번).
+    # 첫 정류장의 진입이 새 운행에 기록되지 않으면 첫 이탈도 무시된다 (개선점 20번).
     visit = trip.stop_visits.open.where(stop_id: stop.id).latest_first.first
     return ignored(:no_open_visit) unless visit
 
