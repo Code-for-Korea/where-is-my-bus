@@ -33,7 +33,7 @@ GPS 좌표를 쌓아 두고 가까운 정류장을 계산하는 방식이 아니
 | 운영자 | `/admin` | 노선·정류장·차량 관리, 차량에 노선 배정, 노선에 정류장 추가, 대시보드(운행 중인 버스·최근 정류장 방문) |
 | 운전자 | `driver_app/` (Flutter) | PIN으로 기기 등록, 운행 시작·종료, 위치를 Traccar로 전송, 이전·현재·다음 정류장 표시 |
 
-승객 화면은 **정류장 단위**로 알려 줍니다("N정거장 전에 있습니다", "○○ 정차 중"). 좌표 기반 도착 예정 시간(ETA)은 제공하지 않습니다.
+승객 화면은 **정류장 단위**로 버스의 운행 상태를 알려 줍니다. 버스가 다가오면 정류장 방문 기록을 바탕으로 도착 예상 시간(ETA)을 보여 주고, 계산에 필요한 기록이 부족하면 남은 정류장 수를 보여 줍니다.
 
 ---
 
@@ -234,8 +234,8 @@ sequenceDiagram
   PA->>WB: 정류장과 노선 선택
   loop 5초마다
     WB->>RA: 도착 정보 요청
-    Note over RA: 진행 중 운행의 stop_visits로 계산 (좌표·ETA 없음)
-    RA-->>WB: N정거장 전에 있습니다 또는 정차 중 또는 이미 지나갔어요
+    Note over RA: 진행 중인 운행의 방문 기록으로 상태를 판단하고, 완료된 운행의 구간 기록으로 도착 시간을 추정
+    RA-->>WB: 도착 예상 시간, 남은 정류장 수, 정차 중 등 운행 상태
   end
 ```
 
@@ -280,6 +280,7 @@ docker compose exec rails bin/rails "demo:drive[1번]"   # 폰 없이 버스 한
 - 승객 화면 <http://localhost:3000/> · 관리자 <http://localhost:3000/admin> · Traccar <http://localhost:8082>
 - 관리자 계정과 차량 PIN·`deviceId`는 `docker compose logs rails`에 출력됩니다.
 - 자세한 시연 순서·문제 해결, compose와 bin/dev 중 고르는 법: [docs/local-demo.md](docs/local-demo.md)
+- 반복 운행으로 표본을 쌓아 [도착 예상 시간 시연](docs/local-demo.md#도착-예상-시간-시연)도 할 수 있습니다.
 
 ### Rails를 직접 실행
 
