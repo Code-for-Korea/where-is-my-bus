@@ -57,7 +57,7 @@ Route/Stop/RouteStop/Bus의 생성·수정·삭제는 **Rails 변경과 Traccar 
 - `TripFinisher`는 종료 때 열린 방문 기록을 종료 시각으로 닫는다(마지막 정류장 이탈 이벤트가 종료보다 늦게 오면 무시되기 때문).
 - ⚠️ `deviceId`(= `traccar_unique_id`)만으로 운행 시작·종료를 인증한다. 기기별 토큰은 후속 과제(`docs/future-improvements.md` 2번).
 - 설정 우선순위: `ENV["TRACCAR_INGEST_TOKEN"]` → `credentials[:traccar][:ingest_token]` → **`Rails.env.local?`일 때만** 개발 기본값(`dev-traccar-token`). 운영 미설정이면 fail-closed. `traccarServerUrl`은 `ENV["TRACCAR_SERVER_URL"]` → credentials → 로컬 `http://localhost:5055`.
-- 실측 동작(위치 시각이 과거면 이벤트가 안 만들어짐, permission 중복 POST 허용, 서비스 토큰 계정은 목록 API가 비어 있음 등)은 `docs/traccar-integration.md` "알아둘 동작".
+- 실측 동작(더 새로운 위치가 처리된 뒤 과거 위치가 도착하면 이벤트가 누락될 수 있음, permission 중복 POST 허용, 서비스 토큰 계정은 목록 API가 비어 있음 등)은 `docs/traccar-integration.md` "알아둘 동작".
 
 ## 테스트 패턴 (Minitest + WebMock)
 

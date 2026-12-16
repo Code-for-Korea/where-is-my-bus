@@ -53,7 +53,7 @@ description: "When working on the driver_app/ (bus driver Flutter app) — alway
 - **지속추적 토글**: 기본값 `true`(설정화면). SDK `Config`에 "포그라운드 전용 전송" 옵션이 없어서 `TrackingController`(`WidgetsBindingObserver`)가 `keepTracking == false && 운행 중`일 때만 백그라운드 진입 → `stop()`, 포그라운드 복귀 → `start()`로 흉내낸다. `true`면 아무것도 개입하지 않는다 — 이 조건 분기를 건드리지 않는다.
 - **`stopDetection: false`(고정)**: true면 iOS 모션 권한(`NSMotionUsageDescription`)이 필요해진다. Android는 SDK 네이티브 AAR이 `ACTIVITY_RECOGNITION`을 항상 선언하므로 `tools:node="remove"`로 명시 제거해 둔다 — 풀면 실기기에서 예상 밖 권한 팝업이 뜬다.
 - **위치 전송 고정값**: `distanceMeters 15`, `intervalSeconds 10`, `heartbeatIntervalSeconds 30`, `angleDegrees 0`, `accuracy: high`, `buffer: true`, `wakeLock: false`(Android), `preferPlatformProviders: false`, 로컬 잠금 PIN 미도입. 정류장 Geofence가 30m 정사각형이라 위치가 영역 안에 몇 번 찍혀야 이벤트가 생기므로 **이 값을 느슨하게 바꾸지 않는다.** 근거와 시뮬레이터 측정은 `ISSUE.md` "위치 전송 설정 변경"과 `docs/location-sampling-test.md`. 15m/10초는 시작값이며 실기기 측정이 남아 있다.
-- `buffer: true`라 통신이 끊기면 위치를 쌓았다가 **원래 시각 그대로** 나중에 보낸다. Traccar는 과거 시각의 위치로 정류장 이벤트를 만들지 않으므로(`docs/future-improvements.md` 18번) 오프라인 구간의 방문은 기록되지 않을 수 있다.
+- `buffer: true`라 통신이 끊기면 위치를 쌓았다가 **원래 시각 그대로** 나중에 보낸다. Traccar가 더 새로운 위치를 처리한 뒤 도착한 위치는 정류장 방문을 남기지 못할 수 있다. 실측은 `docs/traccar-integration.md` "늦게 도착한 위치의 지오펜스 이벤트" 참고.
 - **Android 권한 팝업 정상 순서**: ① 위치(포그라운드+정확한 위치) → ② 알림(`POST_NOTIFICATIONS`) → ③ 백그라운드 위치(API 30+는 설정 화면 형태 — "항상 허용" 후 **뒤로가기로 직접 복귀**해야 콜백) → ④ 배터리 최적화. 이 4개 외에 추가로 뜨면 이상 신호.
 - Windows 빌드 "different roots" 에러는 `android/gradle.properties`의 `kotlin.incremental=false`로 회피한다(E: 프로젝트 vs C: pub-cache 문제).
 
